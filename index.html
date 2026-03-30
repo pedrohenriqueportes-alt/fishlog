@@ -366,14 +366,11 @@ h3{font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;color:var(--te
         </div>
 
         <div class="portrex-foot" style="border:none;margin-top:28px">
-          <svg class="portrex-svg" viewBox="0 0 60 52" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="0" y="0" width="16" height="16" fill="#E8F4F8" opacity=".5"/>
-            <rect x="0" y="20" width="16" height="16" fill="#E8F4F8" opacity=".5"/>
-            <polygon points="18,0 34,16 18,16" fill="#E8F4F8" opacity=".5"/>
-            <polygon points="18,20 34,20 18,36" fill="#E8F4F8" opacity=".5"/>
-            <rect x="36" y="0" width="14" height="8" fill="#888" opacity=".5"/>
-            <rect x="36" y="20" width="14" height="16" fill="#E8F4F8" opacity=".5"/>
-            <rect x="22" y="0" width="12" height="16" fill="#E8F4F8" opacity=".5"/>
+          <svg class="portrex-svg" viewBox="0 0 58 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="0" width="13" height="52" fill="#E8F4F8" opacity=".6"/>
+            <polygon points="13,0 27,0 45,52 31,52" fill="#E8F4F8" opacity=".6"/>
+            <rect x="45" y="0" width="13" height="52" fill="#E8F4F8" opacity=".6"/>
+            <polygon points="27,0 45,0 45,17" fill="#9CA3AF" opacity=".7"/>
           </svg>
           <span class="portrex-txt">Portrex Operações e Soluções Integradas Ltda</span>
         </div>
@@ -486,7 +483,14 @@ h3{font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;color:var(--te
       <div class="fg"><label class="fl">Pescador *</label>
         <select id="cf-angler" class="fsel"><option value="">Selecionar...</option></select></div>
       <div class="fg"><label class="fl">Espécie</label>
-        <input type="text" id="cf-species" class="fi" placeholder="Ex: Tucunaré, Tambaqui, Traíra..."></div>
+        <input type="text" id="cf-species" class="fi" placeholder="Digite ou escolha a espécie..." list="species-list" autocomplete="off">
+        <datalist id="species-list">
+          <option value="Barbado"><option value="Bicuda"><option value="Cachorra"><option value="Caranha">
+          <option value="Corvina"><option value="Curupeté"><option value="Filhote"><option value="Jaú">
+          <option value="Mandi"><option value="Mariana"><option value="Pacu"><option value="Piau">
+          <option value="Pintado"><option value="Pirarara"><option value="Pirarucu"><option value="Piranha">
+          <option value="Tilápia"><option value="Traíra"><option value="Tucunaré">
+        </datalist></div>
       <div class="fr">
         <div class="fg"><label class="fl">Peso (kg)</label>
           <input type="number" id="cf-weight" class="fi" placeholder="0.00" step="0.01" min="0"></div>
@@ -788,7 +792,16 @@ async function fsSync(){
     // Merge trips (último updatedAt vence)
     for(const doc of tripsSnap.docs){
       const remote=doc.data();
+      // Se deletada remotamente, remove do local e pula
+      if(remote.deletedAt){
+        const loc=await dbGet('trips',remote.id);
+        if(loc) await dbDel('trips',remote.id);
+        continue;
+      }
+      // Só importa pescarias onde o usuário é participante ou organizador
+      const isMy=remote.organizer===currentUser||(remote.participants||[]).includes(currentUser);
       const local=await dbGet('trips',remote.id);
+      if(!isMy&&!local) continue;
       if(!local||(remote.updatedAt||'')>=(local.updatedAt||'')) await dbPut('trips',remote);
     }
     // Merge catches
@@ -797,11 +810,11 @@ async function fsSync(){
       const local=await dbGet('catches',remote.id);
       if(!local||(remote.updatedAt||'')>=(local.updatedAt||'')) await dbPut('catches',remote);
     }
-    // Merge checklists
+    // Merge checklists (último updatedAt vence)
     for(const doc of clsSnap.docs){
       const remote=doc.data();
       const local=await dbGet('checklists',remote.tripId);
-      if(!local) await dbPut('checklists',remote);
+      if(!local||(remote.updatedAt||'')>=(local.updatedAt||'')) await dbPut('checklists',remote);
     }
 
     // Re-renderiza ANTES do push para o usuário ver os dados imediatamente
@@ -927,7 +940,7 @@ function showView(name,push=true){
   // Top actions
   document.getElementById('tba').innerHTML='';
   if(name==='trip-detail'){
-    document.getElementById('tba').innerHTML=`<button class="btn-icon" id="edit-trip-btn" onclick="editCurrentTrip()" title="Editar">✏️</button><button class="btn-icon" id="del-trip-btn" onclick="confirmDelTrip()" title="Excluir pescaria" style="color:var(--red)">🗑️</button>`;
+    document.getElementById('tba').innerHTML=`<button class="btn-icon" id="edit-trip-btn" onclick="editCurrentTrip()" title="Editar" style="display:none">✏️</button><button class="btn-icon" id="del-trip-btn" onclick="confirmDelTrip()" title="Excluir pescaria" style="color:var(--red);display:none">🗑️</button><button class="btn-icon" id="leave-trip-btn" onclick="leaveTrip()" title="Sair da pescaria" style="color:var(--amber);display:none">🚪</button>`;
   }
   updateSyncUI();
   if(authUser) document.getElementById('sync-status').style.display='flex';
@@ -965,9 +978,32 @@ async function promptChangeUser(){
   const name=prompt('Seu nome de pescador:',currentUser);
   if(!name||!name.trim()) return;
   const novoNome=name.trim();
+  const nomeAntigo=currentUser;
   try{
     if(authUser) await authUser.updateProfile({displayName:novoNome});
   }catch(e){console.warn('updateProfile:',e.message)}
+  // Atualiza nome em capturas e pescarias existentes
+  if(nomeAntigo&&nomeAntigo!==novoNome){
+    const [allC,allT]=await Promise.all([dbAll('catches'),dbAll('trips')]);
+    const batch=authUser?fdb.batch():null;
+    for(const c of allC){
+      if(c.angler===nomeAntigo){
+        c.angler=novoNome;c.updatedAt=new Date().toISOString();
+        await dbPut('catches',c);
+        if(batch) batch.set(fdb.collection('catches').doc(c.id),c);
+      }
+    }
+    for(const t of allT){
+      if(t.participants?.includes(nomeAntigo)||t.organizer===nomeAntigo){
+        if(t.participants) t.participants=t.participants.map(p=>p===nomeAntigo?novoNome:p);
+        if(t.organizer===nomeAntigo) t.organizer=novoNome;
+        t.updatedAt=new Date().toISOString();
+        await dbPut('trips',t);
+        if(batch) batch.set(fdb.collection('trips').doc(t.id),t);
+      }
+    }
+    if(batch) batch.commit().catch(e=>console.warn('batch nome:',e.message));
+  }
   setCurrentUser(novoNome);
   updateSyncUI();
   toast('Nome atualizado ✓','t-ok');
@@ -1025,7 +1061,9 @@ async function doJoin(){
 // DASHBOARD
 // ═══════════════════════════════════════════════════════
 async function renderDashboard(){
-  const trips=await dbAll('trips');
+  const allTrips=await dbAll('trips');
+  // Só mostra pescarias onde o usuário é organizador ou participante (exclui soft-deletadas)
+  const trips=allTrips.filter(t=>!t.deletedAt&&(t.organizer===currentUser||(t.participants||[]).includes(currentUser)));
   const allC=await dbAll('catches');
   trips.sort((a,b)=>new Date(b.startDate||b.createdAt)-new Date(a.startDate||a.createdAt));
   const el=document.getElementById('trips-list');
@@ -1205,7 +1243,7 @@ async function saveTrip(){
     createdAt,updatedAt:new Date().toISOString()
   };
   if(!S.editTripId){
-    await dbPut('checklists',{tripId:id,items:defaultChecklist()});
+    await dbPut('checklists',{tripId:id,items:defaultChecklist(),updatedAt:new Date().toISOString()});
   }
   await dbPut('trips',trip);
   await fsPushItem('trips',trip);
@@ -1250,11 +1288,14 @@ async function renderTripDetail(){
   document.querySelectorAll('[id^="tab-pane-"]').forEach((p,i)=>p.classList.toggle('active',i===0));
   S.tab='cap';
 
-  // Botões de editar/deletar — só organizador edita, todos podem ver mas só org deleta
+  // Botões de editar/deletar/sair
   const eb=document.getElementById('edit-trip-btn');
   if(eb) eb.style.display=isOrg?'flex':'none';
   const db=document.getElementById('del-trip-btn');
   if(db) db.style.display=isOrg?'flex':'none';
+  const lb=document.getElementById('leave-trip-btn');
+  const isMember=t.participants?.includes(currentUser);
+  if(lb) lb.style.display=(!isOrg&&isMember)?'flex':'none';
 
   await renderCatches();
 }
@@ -1265,17 +1306,52 @@ async function confirmDelTrip(){
   if(t.organizer!==currentUser){toast('Só o organizador pode excluir a pescaria','t-err');return}
   showModal('🗑️ Excluir Pescaria',`Excluir "${t.name}" permanentemente? Todas as capturas serão removidas.`,async()=>{
     const catches=await dbByIdx('catches','tripId',t.id);
+    // Soft-delete: marca no Firestore para outros dispositivos saberem
+    const deletedAt=new Date().toISOString();
+    if(authUser){
+      try{
+        await fdb.collection('trips').doc(t.id).set({...t,deletedAt,updatedAt:deletedAt});
+      }catch(e){console.warn('soft-delete Firestore:',e.message)}
+      for(const c of catches) fdb.collection('catches').doc(c.id).delete().catch(()=>{});
+      fdb.collection('checklists').doc(t.id).delete().catch(()=>{});
+    }
+    // Remove local
     await dbDel('trips',t.id);
     for(const c of catches) await dbDel('catches',c.id);
     await dbDel('checklists',t.id);
-    if(authUser){
-      fdb.collection('trips').doc(t.id).delete().catch(()=>{});
-      catches.forEach(c=>fdb.collection('catches').doc(c.id).delete().catch(()=>{}));
-      fdb.collection('checklists').doc(t.id).delete().catch(()=>{});
-    }
     toast('Pescaria excluída','t-info');
     goToDashboard();
   },'Sim, excluir');
+}
+
+async function leaveTrip(){
+  const t=await dbGet('trips',S.tripId);
+  if(!t) return;
+  if(t.organizer===currentUser){toast('O organizador não pode sair. Exclua a pescaria se quiser encerrá-la.','t-err');return}
+  showModal('🚪 Sair da Pescaria',`Sair de "${t.name}"? Você precisará do código para entrar novamente.`,async()=>{
+    t.participants=(t.participants||[]).filter(p=>p!==currentUser);
+    t.updatedAt=new Date().toISOString();
+    // Atualiza Firestore sem o participante
+    if(authUser) await fsPushItem('trips',t).catch(()=>{});
+    // Remove do local (não aparece mais no dashboard)
+    await dbDel('trips',t.id);
+    toast('Você saiu da pescaria','t-info');
+    goToDashboard();
+  },'Sim, sair');
+}
+
+async function kickMember(name,e){
+  if(e) e.stopPropagation();
+  const t=await dbGet('trips',S.tripId);
+  if(!t||t.organizer!==currentUser){toast('Apenas o organizador pode remover participantes','t-err');return}
+  showModal('👢 Remover Participante',`Remover "${name}" da pescaria?`,async()=>{
+    t.participants=(t.participants||[]).filter(p=>p!==name);
+    t.updatedAt=new Date().toISOString();
+    await dbPut('trips',t);
+    await fsPushItem('trips',t);
+    toast(`${name} foi removido da pescaria`,'t-info');
+    renderInfo();
+  },'Sim, remover');
 }
 
 // ── TABS — FIXED IMPLEMENTATION ──
@@ -1288,6 +1364,7 @@ function swTab(tab){
     const pane=document.getElementById('tab-pane-'+t);
     if(pane) pane.classList.toggle('active',t===tab);
   });
+  if(tab==='cap') renderCatches();
   if(tab==='rank') renderRankings();
   if(tab==='info') renderInfo();
   if(tab==='rat') renderRateio();
@@ -1469,23 +1546,25 @@ async function renderRankings(){
   const medals=['🥇','🥈','🥉'];
 
   function lbRows(list,key,unit,fmt){
-    if(!list.length) return '<p style="text-align:center;color:var(--text-muted);padding:20px 0;font-size:13px">Sem dados.</p>';
+    if(!list.length) return '<p style="text-align:center;color:var(--text-muted);padding:20px 0;font-size:13px">Sem dados registrados ainda.</p>';
     let h='';
-    list.slice(0,8).forEach((a,i)=>{
+    list.forEach((a,i)=>{
       const v=fmt?fmt(a[key]):a[key];
       const isCur=a.name===currentUser;
+      const isLast=i===list.length-1&&list.length>1;
       h+=`<div class="lb-row r${i+1}" style="${isCur?'outline:1px solid rgba(78,205,196,.3)':''}">
-        <span class="lb-rank">${medals[i]||(i+1)}</span>
-        <span class="lb-name">${esc(a.name)}${isCur?' <span style="font-size:9px;color:var(--teal)">você</span>':''}</span>
+        <span class="lb-rank">${medals[i]||(isLast?'🕯️':(i+1))}</span>
+        <span class="lb-name">${esc(a.name)}${isCur?' <span style="font-size:9px;color:var(--teal)">você</span>':''}${isLast?' <span style="font-size:9px;color:var(--text-muted)">lanterna</span>':''}</span>
         <span class="lb-val">${v}<span style="font-size:9.5px;color:var(--text-muted)"> ${unit}</span></span>
       </div>`;
     });
     const zeros=all.filter(a=>a.n===0);
     zeros.forEach(a=>{
+      const isCur=a.name===currentUser;
       h+=`<div class="lb-row bode">
         <span class="lb-rank">🐐</span>
-        <span class="lb-name">${esc(a.name)}</span>
-        <span class="lb-val" style="color:var(--red);font-size:13px">0 peixes</span>
+        <span class="lb-name">${esc(a.name)}${isCur?' <span style="font-size:9px;color:var(--teal)">você</span>':''} <span style="font-size:9px;color:var(--red)">sem peixe ainda!</span></span>
+        <span class="lb-val" style="color:var(--red);font-size:13px">0</span>
       </div>`;
     });
     return h;
@@ -1493,23 +1572,35 @@ async function renderRankings(){
 
   function spContent(){
     const spMap={};
-    cc.forEach(c=>{const sp=c.species||'Não identificado';if(!spMap[sp]) spMap[sp]={n:0,bw:0};spMap[sp].n++;const w=+c.weight||0;if(w>spMap[sp].bw) spMap[sp].bw=w});
+    cc.forEach(c=>{
+      const sp=c.species||'Não identificado';
+      if(!spMap[sp]) spMap[sp]={n:0,bw:0,byAngler:{}};
+      spMap[sp].n++;
+      const w=+c.weight||0;
+      if(w>spMap[sp].bw) spMap[sp].bw=w;
+      spMap[sp].byAngler[c.angler]=(spMap[sp].byAngler[c.angler]||0)+1;
+    });
     const sps=Object.entries(spMap).sort((a,b)=>b[1].n-a[1].n);
     const max=sps[0]?.[1].n||1;
-    return sps.map(([sp,s])=>`<div class="sp-row">
-      <div style="font-size:19px">${fishEmoji(sp)}</div>
-      <div style="flex:1;min-width:0">
-        <div class="sp-name">${esc(sp)}</div>
-        <div class="sp-bar-wrap"><div class="sp-bar" style="width:${(s.n/max*100).toFixed(0)}%"></div></div>
-        ${s.bw>0?`<div style="font-size:10px;color:var(--text-muted)">Maior: ${s.bw.toFixed(2)}kg</div>`:''}
-      </div>
-      <div class="sp-cnt">${s.n}</div>
-    </div>`).join('');
+    return sps.map(([sp,s])=>{
+      const top=Object.entries(s.byAngler).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`${esc(n)}: ${c}`).join(' · ');
+      return `<div class="sp-row">
+        <div style="font-size:19px">${fishEmoji(sp)}</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+            <div class="sp-name">${esc(sp)}</div>
+            <div class="sp-cnt" style="font-size:13px">${s.n}</div>
+          </div>
+          <div class="sp-bar-wrap"><div class="sp-bar" style="width:${(s.n/max*100).toFixed(0)}%"></div></div>
+          ${top?`<div style="font-size:10px;color:var(--text-muted);margin-top:2px">${top}</div>`:''}
+        </div>
+      </div>`;
+    }).join('');
   }
 
   if(S.rankTab==='qtd') el.innerHTML=lbRows([...withF].sort((a,b)=>b.n-a.n||b.tw-a.tw),'n','peixes',null);
   else if(S.rankTab==='peso') el.innerHTML=lbRows([...withF].sort((a,b)=>b.tw-a.tw),'tw','kg',v=>v.toFixed(2));
-  else if(S.rankTab==='tam') el.innerHTML=lbRows([...withF].sort((a,b)=>b.bw-a.bw),'bw','kg',v=>v.toFixed(2));
+  else if(S.rankTab==='tam') el.innerHTML=lbRows([...withF].filter(a=>a.bl>0).sort((a,b)=>b.bl-a.bl),'bl','cm',v=>String(Math.round(v)));
   else if(S.rankTab==='esp') el.innerHTML=spContent();
 }
 
@@ -1543,9 +1634,20 @@ async function renderInfo(){
     ${infoRow('📌','Local',loc||'Não informado')}
     ${trip.startDate?infoRow('📅','Período',fmtRange(trip.startDate,trip.endDate)):''}
     ${trip.arrivalTime?infoRow('🕐','Horário de chegada',trip.arrivalTime):''}
-    ${infoRow('👑','Organizador',trip.organizer||'Não definido')}
-    ${infoRow('👥','Participantes',(trip.participants||[]).join(', ')||'Nenhum')}
-    ${trip.notes?infoRow('📝','Observações',trip.notes):''}
+    ${infoRow('👑','Organizador',trip.organizer||'Não definido')}`;
+  // Participantes com botão de remoção para o organizador
+  const parts=trip.participants||[];
+  html+=`<div class="info-row"><div class="ik">👥</div><div style="flex:1"><div class="ik2">Participantes (${parts.length})</div>`;
+  if(parts.length){
+    parts.forEach(p=>{
+      html+=`<div style="display:flex;align-items:center;justify-content:space-between;padding:3px 0">
+        <div class="iv2">${esc(p)}${p===trip.organizer?` <span style="color:var(--amber);font-size:10px">👑</span>`:''}</div>
+        ${isOrg&&p!==currentUser?`<button class="btn-icon" onclick="kickMember('${p.replace(/'/g,"\\'")}',event)" style="color:var(--red);font-size:12px" title="Remover">👢</button>`:''}
+      </div>`;
+    });
+  }else{html+=`<div class="iv2" style="color:var(--text-muted)">Nenhum</div>`;}
+  html+=`</div></div>`;
+  html+=`${trip.notes?infoRow('📝','Observações',trip.notes):''}
     <div class="divider"></div>
     <div class="sec-hd">
       <h3 style="margin-bottom:0">✅ Checklist (${done}/${cl.items.length})</h3>
@@ -1580,6 +1682,7 @@ async function toggleCL(itemId){
   const cl=await dbGet('checklists',S.tripId)||{tripId:S.tripId,items:defaultChecklist()};
   const item=cl.items.find(i=>i.id===itemId);
   if(item) item.done=!item.done;
+  cl.updatedAt=new Date().toISOString();
   await dbPut('checklists',cl);
   await fsPushItem('checklists',cl);
   const trip=await dbGet('trips',S.tripId);
@@ -1590,6 +1693,7 @@ async function addClItem(){
   const label=prompt('Novo item:');if(!label?.trim()) return;
   const cl=await dbGet('checklists',S.tripId)||{tripId:S.tripId,items:[]};
   cl.items.push({id:uid(),label:label.trim(),done:false});
+  cl.updatedAt=new Date().toISOString();
   await dbPut('checklists',cl);
   await fsPushItem('checklists',cl);
   renderInfo();
@@ -1598,6 +1702,7 @@ async function addClItem(){
 async function delClItem(itemId){
   const cl=await dbGet('checklists',S.tripId);if(!cl) return;
   cl.items=cl.items.filter(i=>i.id!==itemId);
+  cl.updatedAt=new Date().toISOString();
   await dbPut('checklists',cl);
   await fsPushItem('checklists',cl);
   renderInfo();
@@ -1852,6 +1957,32 @@ async function renderProfile(){
     });
   }
 
+  // Histórico por espécie
+  const spBreak={};
+  myC.forEach(c=>{
+    const sp=c.species||'Não identificado';
+    if(!spBreak[sp]) spBreak[sp]={n:0,tw:0,bl:0};
+    spBreak[sp].n++;
+    const w=+c.weight||0,l=+c.length||0;
+    spBreak[sp].tw+=w;
+    if(l>spBreak[sp].bl) spBreak[sp].bl=l;
+  });
+  const spList=Object.entries(spBreak).sort((a,b)=>b[1].n-a[1].n);
+  if(spList.length){
+    html+=`<div class="divider"></div><h3>🐟 Histórico por Espécie</h3>`;
+    spList.forEach(([sp,s])=>{
+      html+=`<div class="sp-row" style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:5px">
+        <div style="font-size:19px">${fishEmoji(sp)}</div>
+        <div style="flex:1;min-width:0">
+          <div class="sp-name">${esc(sp)}</div>
+          <div style="font-size:10.5px;color:var(--text-muted);margin-top:1px">
+            ${s.n} captura${s.n>1?'s':''}${s.tw>0?' · '+s.tw.toFixed(2)+'kg total':''}${s.bl>0?' · '+s.bl+'cm maior':''}
+          </div>
+        </div>
+        <div class="sp-cnt">${s.n}</div>
+      </div>`;
+    });
+  }
   html+=`<div class="divider"></div><h3>🏅 Conquistas (${BADGES.filter(b=>b.chk(ctx)).length}/${BADGES.length})</h3><div class="badge-grid">`;
   BADGES.forEach(b=>{
     const earned=b.chk(ctx);
@@ -1957,15 +2088,25 @@ window.addEventListener('focus',()=>{
   if(authUser&&Date.now()-lastSyncTime>60000) fsSync();
 });
 
-openDB().then(()=>{
+openDB().then(async ()=>{
+  // Renderiza do IndexedDB imediatamente se houver sessão salva (elimina espera do Firebase Auth)
+  const savedUser=localStorage.getItem('fl_user');
+  if(savedUser){
+    currentUser=savedUser;
+    document.getElementById('cur-user-lbl').textContent='Você: '+savedUser;
+    S.history=['dashboard'];
+    showView('dashboard',false);
+  }
   // Registra listener de auth APÓS DB estar pronta
   fbAuth.onAuthStateChanged(user=>{
     if(user){
       authUser=user;
       currentUser=user.displayName||user.email.split('@')[0];
       setCurrentUser(currentUser);
-      S.history=['dashboard'];
-      showView('dashboard',false);
+      if(S.view!=='trip-detail'){
+        S.history=['dashboard'];
+        showView('dashboard',false);
+      }
       fsSync();
       startAutoSync();
     }else{
