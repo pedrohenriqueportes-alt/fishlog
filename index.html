@@ -773,13 +773,12 @@ async function doLogout(){
 // FIRESTORE SYNC
 // ═══════════════════════════════════════════════════════
 
-// Sincroniza: pull Firestore → merge local → push local → Firestore
+// Sincroniza: pull Firestore → merge local → re-render → push local
 async function fsSync(){
   if(!authUser) return;
-  const agora=Date.now();
   setSyncStatus('ing','Sincronizando...');
   try{
-    // Pull: trips, catches, checklists
+    // Pull: trips, catches, checklists em paralelo
     const [tripsSnap,catchesSnap,clsSnap]=await Promise.all([
       fdb.collection('trips').get(),
       fdb.collection('catches').get(),
@@ -798,24 +797,25 @@ async function fsSync(){
       const local=await dbGet('catches',remote.id);
       if(!local||(remote.updatedAt||'')>=(local.updatedAt||'')) await dbPut('catches',remote);
     }
-    // Merge checklists (sem updatedAt — só insere se não existir)
+    // Merge checklists
     for(const doc of clsSnap.docs){
       const remote=doc.data();
       const local=await dbGet('checklists',remote.tripId);
       if(!local) await dbPut('checklists',remote);
     }
 
-    // Push tudo local de volta para Firestore (merge)
-    await fsPushAll();
+    // Re-renderiza ANTES do push para o usuário ver os dados imediatamente
+    if(S.view==='dashboard') renderDashboard();
+    if(S.view==='trip-detail') renderTripDetail();
+    if(S.view==='history') renderHistory();
+    if(S.view==='profile') renderProfile();
+
+    // Push em background — não bloqueia a UI
+    fsPushAll().catch(e=>console.warn('fsPushAll:',e.message));
 
     lastSyncTime=Date.now();
     const hhmm=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
     setSyncStatus('ok',`Atualizado às ${hhmm}`);
-    toast('Sincronizado! ☁️','t-ok');
-
-    if(S.view==='dashboard') renderDashboard();
-    if(S.view==='trip-detail') renderTripDetail();
-    if(S.view==='history') renderHistory();
   }catch(e){
     setSyncStatus('off','Falha — verifique a conexão');
     toast('Erro de sync: '+e.message,'t-err');
@@ -927,7 +927,7 @@ function showView(name,push=true){
   // Top actions
   document.getElementById('tba').innerHTML='';
   if(name==='trip-detail'){
-    document.getElementById('tba').innerHTML=`<button class="btn-icon" id="edit-trip-btn" onclick="editCurrentTrip()" title="Editar">✏️</button>`;
+    document.getElementById('tba').innerHTML=`<button class="btn-icon" id="edit-trip-btn" onclick="editCurrentTrip()" title="Editar">✏️</button><button class="btn-icon" id="del-trip-btn" onclick="confirmDelTrip()" title="Excluir pescaria" style="color:var(--red)">🗑️</button>`;
   }
   updateSyncUI();
   if(authUser) document.getElementById('sync-status').style.display='flex';
@@ -1231,7 +1231,18 @@ async function renderTripDetail(){
   document.getElementById('td-name').textContent=t.name;
   document.getElementById('top-title').textContent=t.name.length>22?t.name.slice(0,20)+'…':t.name;
   const loc=[t.pesqueiro,t.city&&t.state?`${t.city}/${t.state}`:t.city||t.state].filter(Boolean).join(' · ');
-  document.getElementById('td-meta').textContent=`📍 ${loc||'Local não informado'} · ${fmtRange(t.startDate,t.endDate)} · ${t.participants?.length||0} pescadores`;
+  const isOrg=t.organizer===currentUser;
+  const code=shortCode(t.id);
+  document.getElementById('td-meta').textContent=`📍 ${loc||'Local não informado'} · ${fmtRange(t.startDate,t.endDate)} · ${t.participants?.length||0} pescadores · Código: ${code}`;
+
+  // Mostra organizador abaixo do meta
+  let orgBar=document.getElementById('td-org-bar');
+  if(!orgBar){
+    orgBar=document.createElement('div');orgBar.id='td-org-bar';
+    orgBar.style.cssText='font-size:11.5px;margin-top:4px;margin-bottom:4px';
+    document.getElementById('td-meta').after(orgBar);
+  }
+  orgBar.innerHTML=`<span style="color:var(--text-muted)">👑 Organizador: </span><span style="color:var(--amber);font-weight:600">${esc(t.organizer||'—')}</span>${isOrg?' <span style="color:var(--teal);font-size:10px">(você)</span>':''}`;
 
   // Reset tabs
   const mainTabs=document.getElementById('trip-tabs');
@@ -1239,14 +1250,32 @@ async function renderTripDetail(){
   document.querySelectorAll('[id^="tab-pane-"]').forEach((p,i)=>p.classList.toggle('active',i===0));
   S.tab='cap';
 
+  // Botões de editar/deletar — só organizador edita, todos podem ver mas só org deleta
   const eb=document.getElementById('edit-trip-btn');
-  if(eb) eb.style.display=t.organizer===currentUser?'flex':'none';
-
-  // Mostra código da pescaria na meta
-  const code=shortCode(t.id);
-  document.getElementById('td-meta').textContent+=` · Código: ${code}`;
+  if(eb) eb.style.display=isOrg?'flex':'none';
+  const db=document.getElementById('del-trip-btn');
+  if(db) db.style.display=isOrg?'flex':'none';
 
   await renderCatches();
+}
+
+async function confirmDelTrip(){
+  const t=await dbGet('trips',S.tripId);
+  if(!t) return;
+  if(t.organizer!==currentUser){toast('Só o organizador pode excluir a pescaria','t-err');return}
+  showModal('🗑️ Excluir Pescaria',`Excluir "${t.name}" permanentemente? Todas as capturas serão removidas.`,async()=>{
+    const catches=await dbByIdx('catches','tripId',t.id);
+    await dbDel('trips',t.id);
+    for(const c of catches) await dbDel('catches',c.id);
+    await dbDel('checklists',t.id);
+    if(authUser){
+      fdb.collection('trips').doc(t.id).delete().catch(()=>{});
+      catches.forEach(c=>fdb.collection('catches').doc(c.id).delete().catch(()=>{}));
+      fdb.collection('checklists').doc(t.id).delete().catch(()=>{});
+    }
+    toast('Pescaria excluída','t-info');
+    goToDashboard();
+  },'Sim, excluir');
 }
 
 // ── TABS — FIXED IMPLEMENTATION ──
