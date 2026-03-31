@@ -366,12 +366,7 @@ h3{font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;color:var(--te
         </div>
 
         <div class="portrex-foot" style="border:none;margin-top:28px">
-          <svg class="portrex-svg" viewBox="0 0 58 52" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="0" y="0" width="13" height="52" fill="#E8F4F8" opacity=".6"/>
-            <polygon points="13,0 27,0 45,52 31,52" fill="#E8F4F8" opacity=".6"/>
-            <rect x="45" y="0" width="13" height="52" fill="#E8F4F8" opacity=".6"/>
-            <polygon points="27,0 45,0 45,17" fill="#9CA3AF" opacity=".7"/>
-          </svg>
+          <span style="font-family:'Oswald',sans-serif;font-size:15px;font-weight:700;letter-spacing:3px;color:rgba(232,244,248,.45)">PORTREX</span>
           <span class="portrex-txt">Portrex Operações e Soluções Integradas Ltda</span>
         </div>
       </div>
@@ -483,14 +478,22 @@ h3{font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;color:var(--te
       <div class="fg"><label class="fl">Pescador *</label>
         <select id="cf-angler" class="fsel"><option value="">Selecionar...</option></select></div>
       <div class="fg"><label class="fl">Espécie</label>
-        <input type="text" id="cf-species" class="fi" placeholder="Digite ou escolha a espécie..." list="species-list" autocomplete="off">
-        <datalist id="species-list">
-          <option value="Barbado"><option value="Bicuda"><option value="Cachorra"><option value="Caranha">
-          <option value="Corvina"><option value="Curupeté"><option value="Filhote"><option value="Jaú">
-          <option value="Mandi"><option value="Mariana"><option value="Pacu"><option value="Piau">
-          <option value="Pintado"><option value="Pirarara"><option value="Pirarucu"><option value="Piranha">
-          <option value="Tilápia"><option value="Traíra"><option value="Tucunaré">
-        </datalist></div>
+        <select id="cf-species" class="fsel" onchange="onSpeciesChange(this.value)">
+          <option value="">Selecionar...</option>
+          <option value="Barbado">Barbado</option><option value="Bicuda">Bicuda</option>
+          <option value="Cachorra">Cachorra</option><option value="Caranha">Caranha</option>
+          <option value="Corvina">Corvina</option><option value="Curupeté">Curupeté</option>
+          <option value="Filhote">Filhote</option><option value="Jaú">Jaú</option>
+          <option value="Mandi">Mandi</option><option value="Mariana">Mariana</option>
+          <option value="Pacu">Pacu</option><option value="Piau">Piau</option>
+          <option value="Pintado">Pintado</option><option value="Pirarara">Pirarara</option>
+          <option value="Pirarucu">Pirarucu</option><option value="Piranha">Piranha</option>
+          <option value="Tilápia">Tilápia</option><option value="Traíra">Traíra</option>
+          <option value="Tucunaré">Tucunaré</option>
+          <option value="__outro__">Outro (digitar)...</option>
+        </select>
+        <input type="text" id="cf-species-custom" class="fi" placeholder="Nome do peixe..." autocomplete="off" style="display:none;margin-top:6px">
+      </div>
       <div class="fr">
         <div class="fg"><label class="fl">Peso (kg)</label>
           <input type="number" id="cf-weight" class="fi" placeholder="0.00" step="0.01" min="0"></div>
@@ -561,15 +564,7 @@ h3{font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;color:var(--te
       </div>
 
       <div class="portrex-foot">
-        <svg class="portrex-svg" viewBox="0 0 60 52" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="0" y="0" width="16" height="16" fill="#E8F4F8" opacity=".45"/>
-          <rect x="0" y="20" width="16" height="16" fill="#E8F4F8" opacity=".45"/>
-          <polygon points="18,0 34,16 18,16" fill="#E8F4F8" opacity=".45"/>
-          <polygon points="18,20 34,20 18,36" fill="#E8F4F8" opacity=".45"/>
-          <rect x="36" y="0" width="14" height="8" fill="#888" opacity=".45"/>
-          <rect x="36" y="20" width="14" height="16" fill="#E8F4F8" opacity=".45"/>
-          <rect x="22" y="0" width="12" height="16" fill="#E8F4F8" opacity=".45"/>
-        </svg>
+        <span style="font-family:'Oswald',sans-serif;font-size:15px;font-weight:700;letter-spacing:3px;color:rgba(232,244,248,.45)">PORTREX</span>
         <span class="portrex-txt">FishLog v4 · Portrex Operações e Soluções Integradas Ltda</span>
       </div>
     </div>
@@ -621,6 +616,16 @@ h3{font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;color:var(--te
       Backup
     </button>
   </nav>
+</div>
+
+<!-- MODAL APELIDO (primeiro login) -->
+<div class="overlay on" id="nickname-overlay" style="z-index:600;display:none">
+  <div class="modal">
+    <div class="modal-ttl">🎣 Bem-vindo ao FishLog!</div>
+    <div class="modal-dsc">Como você quer ser chamado nos placares e capturas?</div>
+    <input type="text" id="nickname-input" class="fi" placeholder="Ex: Pedro, Rafinha, Zé..." maxlength="30" style="margin-bottom:12px" autocomplete="off">
+    <button class="btn btn-amber btn-full" onclick="saveNickname()">Entrar no FishLog →</button>
+  </div>
 </div>
 
 <!-- MODAL -->
@@ -821,7 +826,7 @@ async function fsSync(){
     if(S.view==='dashboard') renderDashboard();
     if(S.view==='trip-detail') renderTripDetail();
     if(S.view==='history') renderHistory();
-    if(S.view==='profile') renderProfile();
+    if(S.view==='profile'){_profileTs=0;renderProfile();}
 
     // Push em background — não bloqueia a UI
     fsPushAll().catch(e=>console.warn('fsPushAll:',e.message));
@@ -911,6 +916,20 @@ function startAutoSync(){
   },300000);
 }
 
+let activeSyncTimer=null;
+
+// Sync a cada 30s enquanto o usuário está dentro de uma pescaria ativa
+function startActiveSync(){
+  if(activeSyncTimer) clearInterval(activeSyncTimer);
+  if(authUser) activeSyncTimer=setInterval(()=>{
+    if(document.hasFocus()) fsSync();
+  },30000);
+}
+
+function stopActiveSync(){
+  if(activeSyncTimer){clearInterval(activeSyncTimer);activeSyncTimer=null;}
+}
+
 // ═══════════════════════════════════════════════════════
 // NAVIGATION
 // ═══════════════════════════════════════════════════════
@@ -940,7 +959,7 @@ function showView(name,push=true){
   // Top actions
   document.getElementById('tba').innerHTML='';
   if(name==='trip-detail'){
-    document.getElementById('tba').innerHTML=`<button class="btn-icon" id="edit-trip-btn" onclick="editCurrentTrip()" title="Editar" style="display:none">✏️</button><button class="btn-icon" id="del-trip-btn" onclick="confirmDelTrip()" title="Excluir pescaria" style="color:var(--red);display:none">🗑️</button><button class="btn-icon" id="leave-trip-btn" onclick="leaveTrip()" title="Sair da pescaria" style="color:var(--amber);display:none">🚪</button>`;
+    document.getElementById('tba').innerHTML=`<button class="btn-icon" id="edit-trip-btn" onclick="editCurrentTrip()" title="Editar" style="display:none">✏️</button><button class="btn-icon" id="finish-trip-btn" onclick="confirmFinalizeTrip()" title="Finalizar pescaria" style="color:var(--teal);display:none">🏁</button><button class="btn-icon" id="del-trip-btn" onclick="confirmDelTrip()" title="Excluir pescaria" style="color:var(--red);display:none">🗑️</button><button class="btn-icon" id="leave-trip-btn" onclick="leaveTrip()" title="Sair da pescaria" style="color:var(--amber);display:none">🚪</button>`;
   }
   updateSyncUI();
   if(authUser) document.getElementById('sync-status').style.display='flex';
@@ -961,12 +980,14 @@ function showView(name,push=true){
 }
 
 function goBack(){
+  stopActiveSync();
   S.history.pop();
   const prev=S.history[S.history.length-1]||'dashboard';
   showView(prev,false);
 }
 
 function goToDashboard(){
+  stopActiveSync();
   S.history=['dashboard'];
   showView('dashboard',false);
 }
@@ -1063,7 +1084,7 @@ async function doJoin(){
 async function renderDashboard(){
   const allTrips=await dbAll('trips');
   // Só mostra pescarias onde o usuário é organizador ou participante (exclui soft-deletadas)
-  const trips=allTrips.filter(t=>!t.deletedAt&&(t.organizer===currentUser||(t.participants||[]).includes(currentUser)));
+  const trips=allTrips.filter(t=>!t.deletedAt&&t.status!=='finalizada'&&(t.organizer===currentUser||(t.participants||[]).includes(currentUser)));
   const allC=await dbAll('catches');
   trips.sort((a,b)=>new Date(b.startDate||b.createdAt)-new Date(a.startDate||a.createdAt));
   const el=document.getElementById('trips-list');
@@ -1261,7 +1282,7 @@ function defaultChecklist(){
 // ═══════════════════════════════════════════════════════
 // TRIP DETAIL
 // ═══════════════════════════════════════════════════════
-async function openTrip(id){S.tripId=id;S.tab='cap';showView('trip-detail')}
+async function openTrip(id){S.tripId=id;S.tab='cap';startActiveSync();showView('trip-detail')}
 
 async function renderTripDetail(){
   const t=await dbGet('trips',S.tripId);
@@ -1288,14 +1309,23 @@ async function renderTripDetail(){
   document.querySelectorAll('[id^="tab-pane-"]').forEach((p,i)=>p.classList.toggle('active',i===0));
   S.tab='cap';
 
-  // Botões de editar/deletar/sair
+  // Botões de editar/deletar/sair/finalizar
+  const finalized=t.status==='finalizada';
   const eb=document.getElementById('edit-trip-btn');
-  if(eb) eb.style.display=isOrg?'flex':'none';
+  if(eb) eb.style.display=(isOrg&&!finalized)?'flex':'none';
+  const fb=document.getElementById('finish-trip-btn');
+  if(fb) fb.style.display=(isOrg&&!finalized)?'flex':'none';
   const db=document.getElementById('del-trip-btn');
   if(db) db.style.display=isOrg?'flex':'none';
   const lb=document.getElementById('leave-trip-btn');
   const isMember=t.participants?.includes(currentUser);
-  if(lb) lb.style.display=(!isOrg&&isMember)?'flex':'none';
+  if(lb) lb.style.display=(!isOrg&&isMember&&!finalized)?'flex':'none';
+  // Badge de finalizada no header da pescaria
+  let fzBadge=document.getElementById('td-finalized-badge');
+  if(finalized){
+    if(!fzBadge){fzBadge=document.createElement('span');fzBadge.id='td-finalized-badge';fzBadge.style.cssText='font-size:10.5px;color:var(--teal);font-weight:600;margin-left:6px';document.getElementById('td-name').after(fzBadge);}
+    fzBadge.textContent='🏁 Finalizada';
+  } else if(fzBadge){fzBadge.remove();}
 
   await renderCatches();
 }
@@ -1322,6 +1352,20 @@ async function confirmDelTrip(){
     toast('Pescaria excluída','t-info');
     goToDashboard();
   },'Sim, excluir');
+}
+
+async function confirmFinalizeTrip(){
+  const t=await dbGet('trips',S.tripId);
+  if(!t||t.organizer!==currentUser){toast('Apenas o organizador pode finalizar','t-err');return}
+  showModal('🏁 Finalizar Pescaria',`Isso encerrará "${t.name}" para todos os participantes. A pescaria passará para o Histórico.`,async()=>{
+    t.status='finalizada';
+    t.finalizedAt=new Date().toISOString();
+    t.updatedAt=new Date().toISOString();
+    await dbPut('trips',t);
+    await fsPushItem('trips',t);
+    toast('Pescaria finalizada! 🏁','t-ok');
+    goToDashboard();
+  },'Finalizar');
 }
 
 async function leaveTrip(){
@@ -1432,10 +1476,19 @@ function fishEmoji(s){
   if(!s) return '🐟';
   const l=s.toLowerCase();
   if(l.includes('tucun')) return '🐠';
-  if(l.includes('tambaqui')||l.includes('pacu')) return '🐡';
-  if(l.includes('piranha')) return '🦷';
-  if(l.includes('dourado')) return '✨';
-  return '🎣';
+  if(l.includes('pacu')||l.includes('tambaqui')) return '🐡';
+  if(l.includes('piranha')) return '🐟';
+  if(l.includes('dourado')) return '⭐';
+  if(l.includes('pintado')||l.includes('cachara')) return '🐟';
+  if(l.includes('pirarara')||l.includes('filhote')||l.includes('jaú')) return '🐟';
+  if(l.includes('pirarucu')) return '🐟';
+  if(l.includes('traíra')||l.includes('traira')) return '🐟';
+  if(l.includes('tilápia')||l.includes('tilapia')) return '🐟';
+  if(l.includes('corvina')) return '🐟';
+  if(l.includes('barbado')||l.includes('mandi')||l.includes('curupe')) return '🐟';
+  if(l.includes('bicuda')||l.includes('cachorra')) return '🐟';
+  if(l.includes('mariana')||l.includes('piau')) return '🐟';
+  return '🐟';
 }
 
 async function showCapForm(catchId=null){
@@ -1463,12 +1516,23 @@ async function showCapForm(catchId=null){
     const now=new Date();
     document.getElementById('cf-time').value=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
     document.getElementById('cf-angler').value=currentUser||'';
-    ['cf-species','cf-weight','cf-length','cf-notes'].forEach(id=>document.getElementById(id).value='');
+    ['cf-weight','cf-length','cf-notes'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('cf-species').value='';
+    document.getElementById('cf-species-custom').value='';
+    document.getElementById('cf-species-custom').style.display='none';
   } else {
     const c=await dbGet('catches',catchId);
     if(c){
       document.getElementById('cf-angler').value=c.angler||'';
-      document.getElementById('cf-species').value=c.species||'';
+      const KNOWN_SPECIES=['Barbado','Bicuda','Cachorra','Caranha','Corvina','Curupeté','Filhote','Jaú','Mandi','Mariana','Pacu','Piau','Pintado','Pirarara','Pirarucu','Piranha','Tilápia','Traíra','Tucunaré'];
+      if(c.species && !KNOWN_SPECIES.includes(c.species)){
+        document.getElementById('cf-species').value='__outro__';
+        document.getElementById('cf-species-custom').value=c.species;
+        document.getElementById('cf-species-custom').style.display='block';
+      } else {
+        document.getElementById('cf-species').value=c.species||'';
+        document.getElementById('cf-species-custom').style.display='none';
+      }
       document.getElementById('cf-weight').value=c.weight||'';
       document.getElementById('cf-length').value=c.length||'';
       document.getElementById('cf-time').value=c.time||'';
@@ -1478,6 +1542,12 @@ async function showCapForm(catchId=null){
   }
   document.getElementById('cf-cancel').onclick=()=>showView('trip-detail');
   showView('capture-form');
+}
+
+function onSpeciesChange(val){
+  const custom=document.getElementById('cf-species-custom');
+  if(val==='__outro__'){custom.style.display='block';custom.focus();}
+  else custom.style.display='none';
 }
 
 async function saveCatch(){
@@ -1491,7 +1561,7 @@ async function saveCatch(){
   let createdAt=new Date().toISOString();
   if(S.editCatchId){const ex=await dbGet('catches',id);createdAt=ex?.createdAt||createdAt}
   const catchObj={id,tripId:S.tripId,angler,
-    species:document.getElementById('cf-species').value.trim(),
+    species:(()=>{const sel=document.getElementById('cf-species').value;return sel==='__outro__'?document.getElementById('cf-species-custom').value.trim():sel;})(),
     weight,length:document.getElementById('cf-length').value,
     time:document.getElementById('cf-time').value,
     bait:S.selBait||null,
@@ -1748,13 +1818,36 @@ async function renderRateio(){
     <div style="font-family:'Oswald',sans-serif;font-size:18px;color:var(--amber)">R$ ${ppTotal.toFixed(2).replace('.',',')}</div>
   </div>`;
   if(ps.length){
-    html+=`<div class="divider"></div><h3>Participantes</h3>`;
-    ps.forEach(p=>{html+=`<div class="rit">
-      <span style="font-size:12.5px;color:var(--text-dim)">🎣 ${esc(p)}${p===trip.organizer?' 👑':''}</span>
-      <div style="font-family:'Oswald',sans-serif;font-size:15px">R$ ${ppTotal.toFixed(2).replace('.',',')}</div>
-    </div>`});
+    const payments=trip.payments||{};
+    html+=`<div class="divider"></div><h3>Confirmação de Pagamento</h3>`;
+    ps.forEach(p=>{
+      const paid=!!payments[p];
+      const toggleAttr=isOrg?`onclick="togglePayment('${p.replace(/'/g,"\\'")}')" style="cursor:pointer"`:`style="cursor:default"`;
+      html+=`<div class="rit" style="${paid?'opacity:.6':''}">
+        <span style="font-size:12.5px;color:var(--text-dim)">🎣 ${esc(p)}${p===trip.organizer?' 👑':''}</span>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="font-family:'Oswald',sans-serif;font-size:15px">R$ ${ppTotal.toFixed(2).replace('.',',')}</div>
+          <div ${toggleAttr} title="${isOrg?(paid?'Marcar como não pago':'Marcar como pago'):(paid?'Pago':'Pendente')}">
+            <span style="font-size:18px">${paid?'✅':'⬜'}</span>
+          </div>
+        </div>
+      </div>`;
+    });
+    const paidCount=ps.filter(p=>!!(trip.payments||{})[p]).length;
+    html+=`<p style="font-size:11.5px;color:var(--text-muted);text-align:center;margin-top:6px">${paidCount}/${ps.length} pagamentos confirmados</p>`;
   }
   el.innerHTML=html;
+}
+
+async function togglePayment(participantName){
+  const trip=await dbGet('trips',S.tripId);
+  if(!trip||trip.organizer!==currentUser){toast('Apenas o organizador pode confirmar pagamentos','t-err');return}
+  if(!trip.payments) trip.payments={};
+  trip.payments[participantName]=!trip.payments[participantName];
+  trip.updatedAt=new Date().toISOString();
+  await dbPut('trips',trip);
+  await fsPushItem('trips',trip);
+  renderRateio();
 }
 
 // ═══════════════════════════════════════════════════════
@@ -1813,7 +1906,11 @@ async function copyReport(){
 // HISTORY
 // ═══════════════════════════════════════════════════════
 async function renderHistory(){
-  const trips=await dbAll('trips');
+  const allTrips=await dbAll('trips');
+  // Separa finalizadas das ativas para exibição diferenciada
+  const myTrips=allTrips.filter(t=>!t.deletedAt&&(t.organizer===currentUser||(t.participants||[]).includes(currentUser)));
+  const finalized=myTrips.filter(t=>t.status==='finalizada').sort((a,b)=>new Date(b.finalizedAt||b.updatedAt)-new Date(a.finalizedAt||a.updatedAt));
+  const trips=allTrips.filter(t=>!t.deletedAt);
   const cc=await dbAll('catches');
   const el=document.getElementById('history-content');
   if(!trips.length){
@@ -1865,7 +1962,6 @@ async function renderHistory(){
         </div><div class="sp-cnt">${n}</div></div>`;
     });
     if(spArr[0]) html+=`<p style="font-size:11.5px;color:var(--teal);text-align:center;margin-top:8px">🔥 Mais capturada: <strong>${esc(spArr[0][0])}</strong> (${spArr[0][1]}x)</p>`;
-    if(spArr.length>1) html+=`<p style="font-size:11.5px;color:var(--text-muted);text-align:center;margin-top:3px">🌟 Mais rara: <strong>${esc(spArr[spArr.length-1][0])}</strong></p>`;
   }
 
   if(aRanked.length){
@@ -1880,6 +1976,47 @@ async function renderHistory(){
         </div></div>`;
     });
   }
+
+  // Pescarias finalizadas — resumo completo
+  if(finalized.length){
+    html+=`<div class="divider"></div><h3>🏁 Pescarias Finalizadas</h3>`;
+    finalized.forEach(t=>{
+      const tc=cc.filter(c=>c.tripId===t.id);
+      const tw=tc.reduce((s,c)=>s+(+c.weight||0),0);
+      const big=tc.reduce((m,c)=>(+c.weight||0)>m.w?{w:+c.weight,sp:c.species,an:c.angler}:m,{w:0});
+      // Ranking da pescaria
+      const st={};tc.forEach(c=>{st[c.angler]=(st[c.angler]||0)+1});
+      const rank=Object.entries(st).sort((a,b)=>b[1]-a[1]);
+      const loc=[t.pesqueiro,t.city&&t.state?`${t.city}/${t.state}`:t.city||t.state].filter(Boolean).join(' · ');
+      const fzDate=t.finalizedAt?new Date(t.finalizedAt).toLocaleDateString('pt-BR'):'—';
+      // Custos/rateio
+      const totalCost=(t.costs||[]).reduce((s,c)=>s+(+c.value||0),0);
+      const pp=t.participants?.length>0?totalCost/t.participants.length:0;
+      html+=`<div style="background:var(--card);border:1px solid rgba(78,205,196,.25);border-radius:var(--r);padding:12px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+          <div>
+            <div style="font-weight:700;font-size:14px">${esc(t.name)}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${loc||'Local não informado'} · ${fmtRange(t.startDate,t.endDate)}</div>
+            <div style="font-size:10.5px;color:var(--text-muted)">👑 ${esc(t.organizer||'—')} · 🏁 Finalizada em ${fzDate}</div>
+          </div>
+          <span style="font-size:11px;color:var(--teal);font-weight:600;white-space:nowrap">🐟 ${tc.length}</span>
+        </div>`;
+      if(rank.length){
+        html+=`<div style="font-size:11.5px;font-weight:600;color:var(--text-dim);margin-bottom:4px">Placar Final</div>`;
+        rank.slice(0,5).forEach(([name,n],i)=>{
+          const isCur=name===currentUser;
+          html+=`<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)">
+            <span>${medals[i]||'·'} <span style="${isCur?'color:var(--teal);font-weight:600':''}"> ${esc(name)}</span></span>
+            <span style="color:var(--amber)">${n} peixe${n!==1?'s':''}</span>
+          </div>`;
+        });
+      }
+      if(big.w>0) html+=`<div style="font-size:11px;color:var(--text-muted);margin-top:6px">🏆 Maior: <strong style="color:var(--amber)">${big.w.toFixed(2)}kg</strong> ${big.sp?'('+esc(big.sp)+')':''} — ${esc(big.an||'?')}</div>`;
+      if(totalCost>0) html+=`<div style="font-size:11px;color:var(--text-muted);margin-top:3px">💰 Total: R$ ${totalCost.toFixed(2)} · Por pessoa: R$ ${pp.toFixed(2)}</div>`;
+      html+=`</div>`;
+    });
+  }
+
   el.innerHTML=html;
 }
 
@@ -1899,12 +2036,39 @@ const BADGES=[
   {id:'bode',ico:'🐐',name:'Sobrevivente',desc:'Pescaria sem captura',chk:c=>c.wasBode},
   {id:'species5',ico:'🐠',name:'Naturalista',desc:'5 espécies diferentes',chk:c=>c.species>=5},
   {id:'dawn',ico:'🌅',name:'Madrugador',desc:'Captura antes das 6h',chk:c=>c.dawn},
+  // Progressivos — capturas
+  {id:'hundred',ico:'💯',name:'Centenário',desc:'100 peixes registrados',chk:c=>c.n>=100},
+  {id:'twofifty',ico:'⚡',name:'Máquina de Pescar',desc:'250 peixes registrados',chk:c=>c.n>=250},
+  // Progressivos — pescarias
+  {id:'trips5',ico:'🎯',name:'Dedicado',desc:'5 pescarias participadas',chk:c=>c.trips>=5},
+  {id:'trips20',ico:'🌊',name:'Homem do Rio',desc:'20 pescarias participadas',chk:c=>c.trips>=20},
+  // Organizador
+  {id:'org1',ico:'📋',name:'Organizador',desc:'Organizou sua primeira pescaria',chk:c=>c.orgTrips>=1},
+  {id:'org5',ico:'🎖️',name:'Líder Nato',desc:'Organizou 5 pescarias',chk:c=>c.orgTrips>=5},
+  // Espécies
+  {id:'species3',ico:'🐡',name:'Curioso',desc:'3 espécies diferentes capturadas',chk:c=>c.species>=3},
+  {id:'species10',ico:'🦈',name:'Enciclopédia',desc:'10 espécies diferentes capturadas',chk:c=>c.species>=10},
+  {id:'multisp',ico:'🎨',name:'Colecionador',desc:'3 espécies em uma só pescaria',chk:c=>c.maxSpeciesTrip>=3},
+  // Tamanho
+  {id:'bl50',ico:'📏',name:'Esticador',desc:'Peixe acima de 50cm',chk:c=>c.bl>=50},
+  {id:'bl80',ico:'🗡️',name:'Gigante',desc:'Peixe acima de 80cm',chk:c=>c.bl>=80},
+  // Campeão serial
+  {id:'champ3',ico:'👑',name:'Dinastia',desc:'Campeão em 3 pescarias diferentes',chk:c=>c.champCount>=3},
+  {id:'champ5',ico:'🏅',name:'Invencível',desc:'Campeão em 5 pescarias diferentes',chk:c=>c.champCount>=5},
+  // Noturno
+  {id:'night',ico:'🌙',name:'Coruja',desc:'Captura após as 22h',chk:c=>c.night},
 ];
+
+let _profileTs=0; // timestamp do último render — evita re-render duplo pós-sync
 
 async function renderProfile(){
   if(!currentUser){showView('setup');return}
-  const allC=await dbAll('catches');
-  const allT=await dbAll('trips');
+  // Evita re-render se chamado dentro de 3s (ex: navegação + sync simultâneos)
+  const now=Date.now();
+  if(now-_profileTs<3000) return;
+  _profileTs=now;
+
+  const [allC,allT]=await Promise.all([dbAll('catches'),dbAll('trips')]);
   const myC=allC.filter(c=>c.angler===currentUser);
   const myT=allT.filter(t=>t.participants?.includes(currentUser)||t.organizer===currentUser);
   const n=myC.length;
@@ -1912,12 +2076,34 @@ async function renderProfile(){
   const bw=myC.reduce((m,c)=>Math.max(m,+c.weight||0),0);
   const myBig=myC.reduce((m,c)=>(+c.weight||0)>m.w?{w:+c.weight,sp:c.species}:m,{w:0});
   const spSet=new Set(myC.map(c=>c.species).filter(Boolean));
-  let wasChamp=false;
-  for(const t of allT){const tc=allC.filter(c=>c.tripId===t.id);const st={};tc.forEach(c=>{st[c.angler]=(st[c.angler]||0)+1});if(Object.entries(st).sort((a,b)=>b[1]-a[1])[0]?.[0]===currentUser){wasChamp=true;break}}
+
+  // Agrupa catches por tripId uma vez — evita O(n×m) nos loops abaixo
+  const catchByTrip=new Map();
+  allC.forEach(c=>{if(!catchByTrip.has(c.tripId)) catchByTrip.set(c.tripId,[]);catchByTrip.get(c.tripId).push(c);});
+
+  let wasChamp=false,champCount=0;
+  for(const t of allT){
+    const tc=catchByTrip.get(t.id)||[];
+    const st={};tc.forEach(c=>{st[c.angler]=(st[c.angler]||0)+1});
+    if(Object.entries(st).sort((a,b)=>b[1]-a[1])[0]?.[0]===currentUser){wasChamp=true;champCount++;}
+  }
   let wasBode=false;
-  for(const t of myT){if(allC.filter(c=>c.tripId===t.id&&c.angler===currentUser).length===0&&t.participants?.includes(currentUser)){wasBode=true;break}}
+  for(const t of myT){
+    const tc=catchByTrip.get(t.id)||[];
+    if(tc.filter(c=>c.angler===currentUser).length===0&&t.participants?.includes(currentUser)){wasBode=true;break}
+  }
   const dawn=myC.some(c=>c.time&&+c.time.split(':')[0]<6);
-  const ctx={n,bw,trips:myT.length,wasChamp,wasBode,species:spSet.size,dawn};
+  const night=myC.some(c=>c.time&&+c.time.split(':')[0]>=22);
+  const bl=myC.reduce((m,c)=>Math.max(m,+c.length||0),0);
+  const orgTrips=myT.filter(t=>t.organizer===currentUser).length;
+  // Máximo de espécies diferentes em uma única pescaria
+  let maxSpeciesTrip=0;
+  for(const t of myT){
+    const tc=(catchByTrip.get(t.id)||[]).filter(c=>c.angler===currentUser);
+    const s=new Set(tc.map(c=>c.species).filter(Boolean)).size;
+    if(s>maxSpeciesTrip) maxSpeciesTrip=s;
+  }
+  const ctx={n,bw,bl,trips:myT.length,wasChamp,champCount,wasBode,species:spSet.size,dawn,night,orgTrips,maxSpeciesTrip};
 
   document.getElementById('profile-hd').innerHTML=`
     <div class="profile-av">🎣</div>
@@ -2054,6 +2240,30 @@ function confirmClear(){
 // MODAL / TOAST / EFFECTS
 // ═══════════════════════════════════════════════════════
 let _mcb=null;
+function showNicknameModal(){
+  const ov=document.getElementById('nickname-overlay');
+  ov.style.display='flex';
+  // pequeno delay para a transição CSS funcionar
+  setTimeout(()=>ov.classList.add('on'),10);
+  document.getElementById('nickname-input').focus();
+}
+
+async function saveNickname(){
+  const val=document.getElementById('nickname-input').value.trim();
+  if(!val){toast('Digite um apelido para continuar','t-err');return}
+  try{
+    if(authUser) await authUser.updateProfile({displayName:val});
+  }catch(e){console.warn('updateProfile:',e.message)}
+  setCurrentUser(val);
+  const ov=document.getElementById('nickname-overlay');
+  ov.classList.remove('on');
+  setTimeout(()=>{ov.style.display='none';},260);
+  toast('Bem-vindo, '+val+'! 🎣','t-ok');
+}
+
+// Enter no campo de apelido confirma
+document.getElementById('nickname-input').addEventListener('keydown',e=>{if(e.key==='Enter') saveNickname();});
+
 function showModal(ttl,dsc,cb,okLbl='Confirmar'){
   document.getElementById('m-ttl').textContent=ttl;document.getElementById('m-dsc').textContent=dsc;
   document.getElementById('m-ok').textContent=okLbl;_mcb=cb;document.getElementById('overlay').classList.add('on');
@@ -2107,6 +2317,8 @@ openDB().then(async ()=>{
         S.history=['dashboard'];
         showView('dashboard',false);
       }
+      // Exibe modal de apelido se o usuário não tiver displayName definido
+      if(!user.displayName) showNicknameModal();
       fsSync();
       startAutoSync();
     }else{
