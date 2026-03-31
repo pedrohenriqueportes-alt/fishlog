@@ -6,6 +6,10 @@
 <title>FishLog 🎣</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@300;400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap" rel="stylesheet">
+<!-- Firebase SDK compat v10.12.0 -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 <style>
 :root{
   --bg:#07111F;--bg2:#0D1E36;--bg3:#112240;--bg4:#162D4E;
@@ -73,7 +77,6 @@ h3{font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;color:var(--te
 .tabs-bar{display:flex;gap:2px;background:rgba(255,255,255,.028);border-radius:var(--r);padding:3px;margin-bottom:16px;overflow-x:auto;-webkit-overflow-scrolling:touch;flex-shrink:0}
 .tabs-bar::-webkit-scrollbar{height:0}
 .tab-btn{flex:1;min-width:fit-content;white-space:nowrap;padding:7px 10px;background:none;border:none;border-radius:9px;color:var(--text-muted);font-family:'DM Sans',sans-serif;font-size:11px;font-weight:600;cursor:pointer;transition:background .18s,color .18s;letter-spacing:.2px}
-/* THE FIX: explicit active style */
 .tab-btn.active{background:var(--green) !important;color:#fff !important}
 .tab-btn:hover:not(.active){color:var(--text);background:rgba(255,255,255,.04)}
 .tab-pane{display:none}
@@ -222,29 +225,11 @@ h3{font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;color:var(--te
 .share-code{font-family:'Oswald',sans-serif;font-size:34px;font-weight:700;letter-spacing:8px;color:var(--amber);margin-bottom:6px}
 .share-code-hint{font-size:11.5px;color:var(--text-muted)}
 
-/* ── SETUP / ONBOARDING ── */
+/* ── SETUP / AUTH ── */
 .setup-wrap{min-height:100%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:32px 22px;text-align:center}
 .setup-ico{font-size:68px;margin-bottom:18px;animation:bob 3s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
 .setup-title{font-family:'Oswald',sans-serif;font-size:32px;font-weight:700;color:var(--amber);letter-spacing:2px;margin-bottom:6px}
-
-/* Action cards (create / join) */
-.action-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px;width:100%;max-width:360px}
-.action-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px 12px;cursor:pointer;transition:all .2s;text-align:center}
-.action-card:hover{background:var(--card-h);border-color:var(--border-h);transform:translateY(-2px)}
-.action-card:active{transform:scale(.97)}
-.action-card .ac-ico{font-size:34px;display:block;margin-bottom:8px}
-.action-card .ac-ttl{font-family:'Oswald',sans-serif;font-size:14px;font-weight:700;letter-spacing:.5px;margin-bottom:4px}
-.action-card .ac-sub{font-size:11px;color:var(--text-muted);line-height:1.4}
-.action-card.primary{border-color:rgba(245,166,35,.3);background:rgba(245,166,35,.06)}
-.action-card.secondary{border-color:rgba(78,205,196,.25);background:rgba(78,205,196,.06)}
-
-/* ── SETUP STEPS ── */
-.step-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:8px}
-.step-num{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;background:var(--green);color:#fff;border-radius:50%;font-size:12px;font-weight:700;flex-shrink:0;margin-bottom:8px}
-.step-ttl{font-family:'Oswald',sans-serif;font-size:14px;font-weight:600;margin-bottom:5px}
-.step-dsc{font-size:12.5px;color:var(--text-dim);line-height:1.55}
-.code-tag{display:inline-block;background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-family:'Courier New',monospace;font-size:12px;color:var(--teal);margin:0 2px}
 
 /* ── JOIN FLOW ── */
 .join-input-big{width:100%;padding:14px;background:var(--card);border:2px solid var(--border);border-radius:var(--r);color:var(--amber);font-family:'Oswald',sans-serif;font-size:28px;font-weight:700;text-align:center;letter-spacing:8px;text-transform:uppercase;-webkit-appearance:none;transition:border-color .18s}
@@ -329,57 +314,59 @@ h3{font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;color:var(--te
   <div id="cur-user-bar" onclick="promptChangeUser()" style="display:none">
     <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
     <span id="cur-user-lbl"></span>
-    <span style="margin-left:auto;font-size:10px;opacity:.6">trocar ›</span>
+    <span style="margin-left:auto;font-size:10px;opacity:.6">trocar nome ›</span>
   </div>
 
   <!-- MAIN -->
   <div id="main-content">
 
-    <!-- SETUP / ONBOARDING -->
+    <!-- LOGIN / REGISTRO -->
     <div id="view-setup" class="view-np" style="min-height:100%">
       <div class="setup-wrap">
         <div class="setup-ico">🎣</div>
         <div class="setup-title">FISHLOG</div>
         <p style="font-size:13.5px;color:var(--text-dim);margin-bottom:28px;line-height:1.6;max-width:290px">O diário da turma de pesca. Cada peixe tem história. Cada pescaria tem campeão.</p>
 
-        <!-- Step 1: name -->
-        <div id="onb-name-step" style="width:100%;max-width:340px">
+        <!-- Formulário de login -->
+        <div id="auth-login-form" style="width:100%;max-width:340px">
           <div class="fg">
-            <label class="fl" style="text-align:left;display:block">Qual é o seu nome?</label>
-            <input type="text" id="setup-name" class="fi" placeholder="Pedro, Rafael..." maxlength="30" style="text-align:center;font-size:16px">
+            <label class="fl">E-mail</label>
+            <input type="email" id="auth-email" class="fi" placeholder="seu@email.com" autocomplete="email">
           </div>
-          <button class="btn btn-amber btn-full" onclick="setupConfirmName()">Continuar →</button>
+          <div class="fg">
+            <label class="fl">Senha</label>
+            <input type="password" id="auth-password" class="fi" placeholder="Sua senha" autocomplete="current-password">
+          </div>
+          <button class="btn btn-amber btn-full" onclick="doLogin()">Entrar →</button>
+          <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-top:14px">
+            Não tem conta?
+            <button class="btn btn-ghost btn-sm" onclick="showRegisterForm()" style="margin-left:4px;display:inline-flex">Criar conta</button>
+          </p>
         </div>
 
-        <!-- Step 2: create or join -->
-        <div id="onb-action-step" style="display:none;width:100%;max-width:360px">
-          <p style="font-size:13px;color:var(--text-dim);margin-bottom:4px">Bem-vindo, <strong id="onb-welcome-name" style="color:var(--text)"></strong>!</p>
-          <p style="font-size:12px;color:var(--text-muted);margin-bottom:0">O que você quer fazer?</p>
-          <div class="action-cards">
-            <div class="action-card primary" onclick="setupCreateTrip()">
-              <span class="ac-ico">🎣</span>
-              <div class="ac-ttl">Criar Pescaria</div>
-              <div class="ac-sub">Você será o organizador e líder</div>
-            </div>
-            <div class="action-card secondary" onclick="setupJoinTrip()">
-              <span class="ac-ico">🔗</span>
-              <div class="ac-ttl">Entrar em Pescaria</div>
-              <div class="ac-sub">Acesse um projeto já existente</div>
-            </div>
+        <!-- Formulário de registro -->
+        <div id="auth-register-form" style="display:none;width:100%;max-width:340px">
+          <div class="fg">
+            <label class="fl">Seu nome de pescador</label>
+            <input type="text" id="auth-name" class="fi" placeholder="Pedro, Rafael..." maxlength="30" autocomplete="name">
           </div>
-          <button class="btn btn-ghost btn-sm" onclick="goToDashboard()" style="margin-top:14px;width:100%;font-size:11px">Ver todas as pescarias →</button>
+          <div class="fg">
+            <label class="fl">E-mail</label>
+            <input type="email" id="auth-email2" class="fi" placeholder="seu@email.com" autocomplete="email">
+          </div>
+          <div class="fg">
+            <label class="fl">Senha</label>
+            <input type="password" id="auth-password2" class="fi" placeholder="Mínimo 6 caracteres" autocomplete="new-password">
+          </div>
+          <button class="btn btn-amber btn-full" onclick="doRegister()">Criar Conta 🎣</button>
+          <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-top:14px">
+            Já tem conta?
+            <button class="btn btn-ghost btn-sm" onclick="showLoginForm()" style="margin-left:4px;display:inline-flex">Entrar</button>
+          </p>
         </div>
 
         <div class="portrex-foot" style="border:none;margin-top:28px">
-          <svg class="portrex-svg" viewBox="0 0 60 52" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="0" y="0" width="16" height="16" fill="#E8F4F8" opacity=".5"/>
-            <rect x="0" y="20" width="16" height="16" fill="#E8F4F8" opacity=".5"/>
-            <polygon points="18,0 34,16 18,16" fill="#E8F4F8" opacity=".5"/>
-            <polygon points="18,20 34,20 18,36" fill="#E8F4F8" opacity=".5"/>
-            <rect x="36" y="0" width="14" height="8" fill="#888" opacity=".5"/>
-            <rect x="36" y="20" width="14" height="16" fill="#E8F4F8" opacity=".5"/>
-            <rect x="22" y="0" width="12" height="16" fill="#E8F4F8" opacity=".5"/>
-          </svg>
+          <span style="font-family:'Oswald',sans-serif;font-size:15px;font-weight:700;letter-spacing:3px;color:rgba(232,244,248,.45)">PORTREX</span>
           <span class="portrex-txt">Portrex Operações e Soluções Integradas Ltda</span>
         </div>
       </div>
@@ -491,7 +478,22 @@ h3{font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;color:var(--te
       <div class="fg"><label class="fl">Pescador *</label>
         <select id="cf-angler" class="fsel"><option value="">Selecionar...</option></select></div>
       <div class="fg"><label class="fl">Espécie</label>
-        <input type="text" id="cf-species" class="fi" placeholder="Ex: Tucunaré, Tambaqui, Traíra..."></div>
+        <select id="cf-species" class="fsel" onchange="onSpeciesChange(this.value)">
+          <option value="">Selecionar...</option>
+          <option value="Barbado">Barbado</option><option value="Bicuda">Bicuda</option>
+          <option value="Cachorra">Cachorra</option><option value="Caranha">Caranha</option>
+          <option value="Corvina">Corvina</option><option value="Curupeté">Curupeté</option>
+          <option value="Filhote">Filhote</option><option value="Jaú">Jaú</option>
+          <option value="Mandi">Mandi</option><option value="Mariana">Mariana</option>
+          <option value="Pacu">Pacu</option><option value="Piau">Piau</option>
+          <option value="Pintado">Pintado</option><option value="Pirarara">Pirarara</option>
+          <option value="Pirarucu">Pirarucu</option><option value="Piranha">Piranha</option>
+          <option value="Tilápia">Tilápia</option><option value="Traíra">Traíra</option>
+          <option value="Tucunaré">Tucunaré</option>
+          <option value="__outro__">Outro (digitar)...</option>
+        </select>
+        <input type="text" id="cf-species-custom" class="fi" placeholder="Nome do peixe..." autocomplete="off" style="display:none;margin-top:6px">
+      </div>
       <div class="fr">
         <div class="fg"><label class="fl">Peso (kg)</label>
           <input type="number" id="cf-weight" class="fi" placeholder="0.00" step="0.01" min="0"></div>
@@ -525,102 +527,45 @@ h3{font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;color:var(--te
       <div style="padding:16px"><div id="profile-content"></div></div>
     </div>
 
-    <!-- SYNC CONFIG -->
+    <!-- CONTA / SYNC -->
     <div id="view-sync" class="view">
-      <h1>Sincronização</h1>
-      <p class="sub">Dados atualizados em tempo real para toda a turma. Sem conta Google.</p>
+      <h1>Minha Conta</h1>
+      <p class="sub">Gerencie sua conta e sincronize com a turma.</p>
 
-      <!-- Status -->
-      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:18px;display:flex;align-items:center;gap:12px">
+      <!-- Status da conta Firebase -->
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:16px;margin-bottom:14px">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+          <div style="font-size:36px">🎣</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="auth-display-name">—</div>
+            <div style="font-size:11.5px;color:var(--text-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="auth-display-email">—</div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm" style="flex:1" onclick="promptChangeUser()">✏️ Mudar nome</button>
+          <button class="btn btn-danger btn-sm" style="flex:1" onclick="doLogout()">Sair da conta</button>
+        </div>
+      </div>
+
+      <!-- Status de sincronização -->
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:14px;display:flex;align-items:center;gap:12px">
         <div class="sync-dot sync-off" id="sync-dot2" style="width:12px;height:12px"></div>
         <div style="flex:1">
-          <div style="font-weight:600;font-size:14px" id="sync-status-text">Sync desativado</div>
+          <div style="font-weight:600;font-size:14px" id="sync-status-text">Sincronização</div>
           <div style="font-size:11.5px;color:var(--text-muted)" id="sync-last">Nunca sincronizado</div>
         </div>
-        <button class="btn btn-primary btn-sm" onclick="doSync()">Sincronizar</button>
+        <button class="btn btn-primary btn-sm" onclick="fsSync()">Sincronizar</button>
       </div>
 
-      <!-- MODO 1: Sou o organizador -->
-      <div style="background:var(--amber-dim);border:1px solid rgba(245,166,35,.25);border-radius:var(--r);padding:14px;margin-bottom:10px">
-        <div style="font-size:12px;color:var(--amber);font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px">👑 Sou o organizador — configurar pela primeira vez</div>
-        <div class="fg" style="margin-bottom:10px">
-          <label class="fl">Minha Master Key do JSONBin</label>
-          <input type="text" id="jb-master-key" class="fi" placeholder="$2a$10$...cole aqui a Master Key" style="font-family:'Courier New',monospace;font-size:12px">
-          <p class="fhint">Obtida no JSONBin (passo 2 abaixo). Só você precisa fazer isso.</p>
-        </div>
-        <button class="btn btn-amber btn-full" onclick="jbSetupOrganizer()">Criar Banco e Gerar Código da Turma</button>
-      </div>
-
-      <!-- MODO 2: Recebi o código -->
-      <div style="background:var(--teal-dim);border:1px solid rgba(78,205,196,.2);border-radius:var(--r);padding:14px;margin-bottom:18px">
-        <div style="font-size:12px;color:var(--teal);font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px">🔗 Recebi o código — entrar na sincronização</div>
-        <div class="fg" style="margin-bottom:10px">
-          <label class="fl">Código de Sincronização</label>
-          <input type="text" id="jb-conn-input" class="fi" placeholder="Cole aqui o código que o Pedro mandou..." style="font-family:'Courier New',monospace;font-size:11px">
-          <p class="fhint">O organizador gera e manda via WhatsApp. Só colar e confirmar.</p>
-        </div>
-        <button class="btn btn-teal btn-full" onclick="jbSetupMember()">Conectar com o Grupo</button>
-      </div>
-
-      <!-- Código gerado (mostra após configurar) -->
-      <div id="jb-share-box" style="display:none">
-        <h3>📤 Compartilhe com a turma</h3>
-        <div class="share-code-box" style="border-color:rgba(78,205,196,.3)">
-          <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Código de Sincronização</div>
-          <div id="jb-share-code" style="font-family:'Courier New',monospace;font-size:11px;color:var(--teal);word-break:break-all;line-height:1.6;margin-bottom:8px"></div>
-          <button class="btn btn-teal btn-sm" onclick="copyJbCode()">📋 Copiar e Mandar no WhatsApp</button>
-        </div>
-        <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px;margin-bottom:16px">
-          <div style="font-size:11.5px;color:var(--text-dim);line-height:1.6">Mande esse código para todos que quiserem sincronizar. Cada um abre o app → <strong>Sync</strong> → cola em <strong>"Recebi o código"</strong>. Pronto.</div>
-        </div>
-        <button class="btn btn-danger btn-sm btn-full" onclick="jbClearConfig()">Remover Sincronização</button>
-      </div>
-
-      <div class="divider"></div>
-
-      <!-- Tutorial -->
-      <h3>📖 Como obter a Master Key (só o organizador faz isso)</h3>
-
-      <div class="step-card">
-        <div class="step-num">1</div>
-        <div class="step-ttl">Criar conta no JSONBin</div>
-        <div class="step-dsc">Acesse <strong style="color:var(--teal)">jsonbin.io</strong> e clique em <span class="code-tag">Sign Up</span>. Use qualquer e-mail — sem conta Google, sem cartão. É grátis.</div>
-      </div>
-
-      <div class="step-card">
-        <div class="step-num">2</div>
-        <div class="step-ttl">Copiar a Master Key</div>
-        <div class="step-dsc">Após entrar, clique no ícone de perfil (canto superior direito) → <span class="code-tag">API Keys</span>. Copie a <strong>Master Key</strong> — começa com <span class="code-tag">$2a$10$...</span></div>
-      </div>
-
-      <div class="step-card">
-        <div class="step-num">3</div>
-        <div class="step-ttl">Colar no FishLog</div>
-        <div class="step-dsc">Cole a Master Key no campo acima e clique em <span class="code-tag">Criar Banco e Gerar Código da Turma</span>. O app cria o banco automaticamente e gera o código para você compartilhar.</div>
-      </div>
-
-      <div class="step-card">
-        <div class="step-num">4</div>
-        <div class="step-ttl">Mandar o código para a turma</div>
-        <div class="step-dsc">Copie o <strong>Código de Sincronização</strong> gerado e mande no WhatsApp. Cada pessoa cola em <span class="code-tag">Recebi o código</span> e conecta. Feito — todos sincronizados! 🎣</div>
-      </div>
-
-      <div style="background:rgba(78,205,196,.06);border:1px solid rgba(78,205,196,.18);border-radius:var(--r);padding:13px;margin-top:4px">
-        <div style="font-size:12px;color:var(--teal);font-weight:600;margin-bottom:4px">ℹ️ Plano gratuito JSONBin</div>
-        <div style="font-size:11.5px;color:var(--text-dim);line-height:1.55">10.000 requisições/mês e 1MB de dados. Para uma turma de 15 pescadores com dezenas de pescarias, é mais do que suficiente. Nenhuma limitação de tempo.</div>
+      <!-- Info -->
+      <div style="background:rgba(78,205,196,.06);border:1px solid rgba(78,205,196,.18);border-radius:var(--r);padding:13px;margin-bottom:16px">
+        <div style="font-size:12px;color:var(--teal);font-weight:600;margin-bottom:4px">ℹ️ Como funciona</div>
+        <div style="font-size:11.5px;color:var(--text-dim);line-height:1.55">Os dados sincronizam automaticamente com o Firebase. Para forçar uma sync manual, toque em "Sincronizar". Qualquer membro logado vê as pescarias da turma.</div>
       </div>
 
       <div class="portrex-foot">
-        <svg class="portrex-svg" viewBox="0 0 60 52" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <rect x="0" y="0" width="16" height="16" fill="#E8F4F8" opacity=".45"/>
-          <rect x="0" y="20" width="16" height="16" fill="#E8F4F8" opacity=".45"/>
-          <polygon points="18,0 34,16 18,16" fill="#E8F4F8" opacity=".45"/>
-          <polygon points="18,20 34,20 18,36" fill="#E8F4F8" opacity=".45"/>
-          <rect x="36" y="0" width="14" height="8" fill="#888" opacity=".45"/>
-          <rect x="36" y="20" width="14" height="16" fill="#E8F4F8" opacity=".45"/>
-          <rect x="22" y="0" width="12" height="16" fill="#E8F4F8" opacity=".45"/>
-        </svg>
-        <span class="portrex-txt">FishLog v3 · Portrex Operações e Soluções Integradas Ltda</span>
+        <span style="font-family:'Oswald',sans-serif;font-size:15px;font-weight:700;letter-spacing:3px;color:rgba(232,244,248,.45)">PORTREX</span>
+        <span class="portrex-txt">FishLog v4 · Portrex Operações e Soluções Integradas Ltda</span>
       </div>
     </div>
 
@@ -663,14 +608,24 @@ h3{font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;color:var(--te
       Perfil
     </button>
     <button class="nb" id="nb-sync" onclick="showView('sync')">
-      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
-      Sync
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+      Conta
     </button>
     <button class="nb" id="nb-bkp" onclick="showView('backup')">
       <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
       Backup
     </button>
   </nav>
+</div>
+
+<!-- MODAL APELIDO (primeiro login) -->
+<div class="overlay on" id="nickname-overlay" style="z-index:600;display:none">
+  <div class="modal">
+    <div class="modal-ttl">🎣 Bem-vindo ao FishLog!</div>
+    <div class="modal-dsc">Como você quer ser chamado nos placares e capturas?</div>
+    <input type="text" id="nickname-input" class="fi" placeholder="Ex: Pedro, Rafinha, Zé..." maxlength="30" style="margin-bottom:12px" autocomplete="off">
+    <button class="btn btn-amber btn-full" onclick="saveNickname()">Entrar no FishLog →</button>
+  </div>
 </div>
 
 <!-- MODAL -->
@@ -688,6 +643,21 @@ h3{font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;color:var(--te
 
 <script>
 'use strict';
+// ═══════════════════════════════════════════════════════
+// FIREBASE — inicialização
+// ═══════════════════════════════════════════════════════
+const firebaseConfig={
+  apiKey:"AIzaSyCOdjuzraq571WlhsDyNkAasv-gh9e7o5w",
+  authDomain:"fishlog-aac5f.firebaseapp.com",
+  projectId:"fishlog-aac5f",
+  storageBucket:"fishlog-aac5f.firebasestorage.app",
+  messagingSenderId:"699332041321",
+  appId:"1:699332041321:web:6cc7aaa4e8cccd396ca0f8"
+};
+firebase.initializeApp(firebaseConfig);
+const fbAuth=firebase.auth();
+const fdb=firebase.firestore();
+
 // ═══════════════════════════════════════════════════════
 // IndexedDB
 // ═══════════════════════════════════════════════════════
@@ -717,7 +687,7 @@ const dbDel=(s,k)=>new Promise((res,rej)=>{const r=txs(s,'readwrite').delete(k);
 const dbByIdx=(s,i,v)=>new Promise((res,rej)=>{const r=txs(s).index(i).getAll(v);r.onsuccess=()=>res(r.result);r.onerror=rej});
 const dbClear=s=>new Promise((res,rej)=>{const r=txs(s,'readwrite').clear();r.onsuccess=()=>res();r.onerror=rej});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-// Short 6-char code from trip ID
+// Código de 6 chars a partir do ID da trip
 const shortCode=id=>id.slice(0,6).toUpperCase();
 
 // ═══════════════════════════════════════════════════════
@@ -729,171 +699,180 @@ const S={
   participants:[],costs:[],selBait:null,
   history:['setup']
 };
-let currentUser=localStorage.getItem('fl_user')||'';
-let fbUrl=localStorage.getItem('fl_fb_url')||'';
+let authUser=null;          // Firebase Auth user
+let currentUser='';         // nome de exibição
 let syncTimer=null;
-let lastSync=localStorage.getItem('fl_last_sync')||'';
+let lastSyncTime=0;
 
 function setCurrentUser(n){
-  currentUser=n;localStorage.setItem('fl_user',n);
+  currentUser=n;
+  localStorage.setItem('fl_user',n);
   document.getElementById('cur-user-lbl').textContent='Você: '+n;
 }
 
 // ═══════════════════════════════════════════════════════
-// JSONBIN SYNC
+// FIREBASE AUTH
 // ═══════════════════════════════════════════════════════
-// Connection string format: "masterKey|binId"
-// Only the organizer needs a JSONBin account.
-// They share the connection string with the group via WhatsApp.
-
-const JB_BASE='https://api.jsonbin.io/v3';
-
-function jbHeaders(key){return{'Content-Type':'application/json','X-Master-Key':key}}
-
-function jbParsed(){
-  // returns {key, binId} or null
-  if(!fbUrl) return null;
-  const parts=fbUrl.split('|');
-  if(parts.length!==2||!parts[0]||!parts[1]) return null;
-  return{key:parts[0].trim(),binId:parts[1].trim()};
+function showLoginForm(){
+  document.getElementById('auth-login-form').style.display='block';
+  document.getElementById('auth-register-form').style.display='none';
+  document.getElementById('auth-email').focus();
 }
 
-// Organizer flow: enter master key → app creates bin → shows connection string
-async function jbSetupOrganizer(){
-  const key=document.getElementById('jb-master-key').value.trim();
-  if(!key||!key.startsWith('$')){toast('Cole a Master Key corretamente (começa com $2a$...)','t-err');return}
-  setSyncStatus('ing','Criando banco...');
+function showRegisterForm(){
+  document.getElementById('auth-login-form').style.display='none';
+  document.getElementById('auth-register-form').style.display='block';
+  document.getElementById('auth-name').focus();
+}
+
+async function doLogin(){
+  const email=document.getElementById('auth-email').value.trim();
+  const pass=document.getElementById('auth-password').value;
+  if(!email||!pass){toast('Preencha e-mail e senha','t-err');return}
+  setSyncStatus('ing','Entrando...');
   try{
-    // Build current local data
-    const trips=await dbAll('trips');
-    const catches=await dbAll('catches');
-    const cls=await dbAll('checklists');
-    const data={trips:{},catches:{},checklists:{}};
-    trips.forEach(t=>data.trips[t.id]=t);
-    catches.forEach(c=>data.catches[c.id]=c);
-    cls.forEach(cl=>data.checklists[cl.tripId]=cl);
-
-    // Create a new bin
-    const r=await fetch(`${JB_BASE}/b`,{
-      method:'POST',
-      headers:{...jbHeaders(key),'X-Bin-Name':'fishlog','X-Bin-Private':'false'},
-      body:JSON.stringify(data)
-    });
-    if(!r.ok) throw new Error('create failed');
-    const resp=await r.json();
-    const binId=resp.metadata?.id||resp.record?._id;
-    if(!binId) throw new Error('no bin id');
-
-    // Save connection string
-    fbUrl=`${key}|${binId}`;
-    localStorage.setItem('fl_fb_url',fbUrl);
-    localStorage.setItem('fl_last_sync',new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}));
-    lastSync=localStorage.getItem('fl_last_sync');
-
-    setSyncStatus('ok',`Conectado · Atualizado às ${lastSync}`);
-    updateSyncUI();
-    startAutoSync();
-    toast('Banco criado! Compartilhe o código com a turma. ☁️','t-ok');
+    await fbAuth.signInWithEmailAndPassword(email,pass);
+    // onAuthStateChanged cuida do resto
   }catch(e){
-    setSyncStatus('off','Falha ao criar banco');
-    toast('Erro: verifique se a Master Key está correta','t-err');
+    setSyncStatus('off','');
+    const msgs={
+      'auth/invalid-credential':'E-mail ou senha inválidos',
+      'auth/user-not-found':'Usuário não encontrado',
+      'auth/wrong-password':'Senha incorreta',
+      'auth/invalid-email':'E-mail inválido',
+      'auth/too-many-requests':'Muitas tentativas. Tente novamente em instantes.'
+    };
+    toast(msgs[e.code]||('Erro: '+e.message),'t-err');
   }
 }
 
-// Member flow: paste connection string shared by organizer
-function jbSetupMember(){
-  const conn=document.getElementById('jb-conn-input').value.trim();
-  if(!conn.includes('|')){toast('Código inválido. Peça ao organizador para reenviar.','t-err');return}
-  const parts=conn.split('|');
-  if(parts.length!==2||!parts[0]||!parts[1]){toast('Formato incorreto','t-err');return}
-  fbUrl=conn;
-  localStorage.setItem('fl_fb_url',conn);
-  updateSyncUI();
-  doSync();
-  toast('Conectado ao grupo! Sincronizando... ☁️','t-ok');
+async function doRegister(){
+  const name=document.getElementById('auth-name').value.trim();
+  const email=document.getElementById('auth-email2').value.trim();
+  const pass=document.getElementById('auth-password2').value;
+  if(!name||!email||!pass){toast('Preencha todos os campos','t-err');return}
+  if(pass.length<6){toast('Senha precisa ter pelo menos 6 caracteres','t-err');return}
+  setSyncStatus('ing','Criando conta...');
+  try{
+    const cred=await fbAuth.createUserWithEmailAndPassword(email,pass);
+    await cred.user.updateProfile({displayName:name});
+    // onAuthStateChanged cuida do resto
+  }catch(e){
+    setSyncStatus('off','');
+    const msgs={
+      'auth/email-already-in-use':'E-mail já está em uso',
+      'auth/invalid-email':'E-mail inválido',
+      'auth/weak-password':'Senha muito fraca (mínimo 6 caracteres)'
+    };
+    toast(msgs[e.code]||('Erro: '+e.message),'t-err');
+  }
 }
 
-function copyJbCode(){
-  const code=document.getElementById('jb-share-code').textContent;
-  navigator.clipboard.writeText(code).catch(()=>{
-    const ta=document.createElement('textarea');ta.value=code;document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);
-  });
-  toast('Código copiado! Cole no WhatsApp da turma 📲','t-ok');
+async function doLogout(){
+  await fbAuth.signOut();
+  authUser=null;currentUser='';
+  if(syncTimer){clearInterval(syncTimer);syncTimer=null}
+  lastSyncTime=0;
+  S.history=['setup'];
+  showView('setup',false);
+  toast('Saiu da conta','t-info');
 }
 
-function jbClearConfig(){
-  fbUrl='';localStorage.removeItem('fl_fb_url');
-  setSyncStatus('off','Sync desativado');
-  updateSyncUI();
-  toast('Sincronização removida','t-info');
-}
+// ═══════════════════════════════════════════════════════
+// FIRESTORE SYNC
+// ═══════════════════════════════════════════════════════
 
-// Core sync: pull remote → merge → push merged
-async function doSync(){
-  const conn=jbParsed();
-  if(!conn){toast('Configure a sincronização primeiro','t-err');showView('sync');return}
+// Sincroniza: pull Firestore → merge local → re-render → push local
+async function fsSync(){
+  if(!authUser) return;
   setSyncStatus('ing','Sincronizando...');
   try{
-    const {key,binId}=conn;
+    // Pull: trips, catches, checklists em paralelo
+    const [tripsSnap,catchesSnap,clsSnap]=await Promise.all([
+      fdb.collection('trips').get(),
+      fdb.collection('catches').get(),
+      fdb.collection('checklists').get()
+    ]);
 
-    // Pull remote
-    const r=await fetch(`${JB_BASE}/b/${binId}/latest`,{headers:jbHeaders(key)});
-    if(!r.ok) throw new Error('read failed '+r.status);
-    const resp=await r.json();
-    const remote=resp.record||{};
-
-    // Merge remote → local (last updatedAt wins)
-    const trips=await dbAll('trips');
-    const catches=await dbAll('catches');
-    const cls=await dbAll('checklists');
-
-    for(const rt of Object.values(remote.trips||{})){
-      const local=trips.find(t=>t.id===rt.id);
-      if(!local||(rt.updatedAt>=(local.updatedAt||''))) await dbPut('trips',rt);
+    // Merge trips (último updatedAt vence)
+    for(const doc of tripsSnap.docs){
+      const remote=doc.data();
+      // Se deletada remotamente, remove do local e pula
+      if(remote.deletedAt){
+        const loc=await dbGet('trips',remote.id);
+        if(loc) await dbDel('trips',remote.id);
+        continue;
+      }
+      // Só importa pescarias onde o usuário é participante ou organizador
+      const isMy=remote.organizer===currentUser||(remote.participants||[]).includes(currentUser);
+      const local=await dbGet('trips',remote.id);
+      if(!isMy&&!local) continue;
+      if(!local||(remote.updatedAt||'')>=(local.updatedAt||'')) await dbPut('trips',remote);
     }
-    for(const rc of Object.values(remote.catches||{})){
-      const local=catches.find(c=>c.id===rc.id);
-      if(!local||(rc.updatedAt>=(local.updatedAt||''))) await dbPut('catches',rc);
+    // Merge catches
+    for(const doc of catchesSnap.docs){
+      const remote=doc.data();
+      const local=await dbGet('catches',remote.id);
+      if(!local||(remote.updatedAt||'')>=(local.updatedAt||'')) await dbPut('catches',remote);
     }
-    for(const rcl of Object.values(remote.checklists||{})){
-      const local=cls.find(c=>c.tripId===rcl.tripId);
-      if(!local) await dbPut('checklists',rcl);
+    // Merge checklists (último updatedAt vence)
+    for(const doc of clsSnap.docs){
+      const remote=doc.data();
+      const local=await dbGet('checklists',remote.tripId);
+      if(!local||(remote.updatedAt||'')>=(local.updatedAt||'')) await dbPut('checklists',remote);
     }
 
-    // Build merged payload
-    const mergedTrips=await dbAll('trips');
-    const mergedCatches=await dbAll('catches');
-    const mergedCls=await dbAll('checklists');
-    const payload={trips:{},catches:{},checklists:{}};
-    mergedTrips.forEach(t=>payload.trips[t.id]=t);
-    mergedCatches.forEach(c=>payload.catches[c.id]=c);
-    mergedCls.forEach(cl=>payload.checklists[cl.tripId]=cl);
-
-    // Push merged back
-    const pu=await fetch(`${JB_BASE}/b/${binId}`,{
-      method:'PUT',headers:jbHeaders(key),body:JSON.stringify(payload)
-    });
-    if(!pu.ok) throw new Error('write failed');
-
-    lastSync=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-    localStorage.setItem('fl_last_sync',lastSync);
-    setSyncStatus('ok',`Atualizado às ${lastSync}`);
-    toast('Sincronizado! ☁️','t-ok');
-
+    // Re-renderiza ANTES do push para o usuário ver os dados imediatamente
     if(S.view==='dashboard') renderDashboard();
     if(S.view==='trip-detail') renderTripDetail();
     if(S.view==='history') renderHistory();
+    if(S.view==='profile'){_profileTs=0;renderProfile();}
+
+    // Push em background — não bloqueia a UI
+    fsPushAll().catch(e=>console.warn('fsPushAll:',e.message));
+
+    lastSyncTime=Date.now();
+    const hhmm=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    setSyncStatus('ok',`Atualizado às ${hhmm}`);
   }catch(e){
     setSyncStatus('off','Falha — verifique a conexão');
     toast('Erro de sync: '+e.message,'t-err');
   }
 }
 
-// Push a single item immediately after save (trip or catch)
-async function jbPushItem(store,item){
-  const conn=jbParsed();if(!conn) return;
-  // Fire-and-forget full sync after short delay
-  setTimeout(doSync,800);
+// Envia todos os dados locais para Firestore em batch
+async function fsPushAll(){
+  if(!authUser) return;
+  const [trips,catches,cls]=await Promise.all([
+    dbAll('trips'),dbAll('catches'),dbAll('checklists')
+  ]);
+  // Firestore batch limite: 500 ops
+  const batch=fdb.batch();
+  trips.forEach(t=>batch.set(fdb.collection('trips').doc(t.id),t));
+  catches.forEach(c=>batch.set(fdb.collection('catches').doc(c.id),c));
+  cls.forEach(cl=>batch.set(fdb.collection('checklists').doc(cl.tripId),cl));
+  await batch.commit();
+}
+
+// Envia um item específico para Firestore
+async function fsPushItem(store,item){
+  if(!authUser) return;
+  try{
+    const docId=store==='checklists'?item.tripId:item.id;
+    await fdb.collection(store).doc(docId).set(item);
+  }catch(e){
+    console.warn('fsPushItem falhou:',e.message);
+  }
+}
+
+// Remove um item do Firestore
+async function fsDeleteItem(store,id){
+  if(!authUser) return;
+  try{
+    await fdb.collection(store).doc(id).delete();
+  }catch(e){
+    console.warn('fsDeleteItem falhou:',e.message);
+  }
 }
 
 function setSyncStatus(state,label){
@@ -906,27 +885,49 @@ function setSyncStatus(state,label){
   });
   const lbl=document.getElementById('sync-lbl');if(lbl) lbl.textContent=label;
   const stxt=document.getElementById('sync-status-text');
-  if(stxt) stxt.textContent=state==='ok'?'Conectado ☁️':state==='ing'?'Sincronizando...':'Sync desativado';
+  if(stxt) stxt.textContent=state==='ok'?'Sincronizado ☁️':state==='ing'?'Sincronizando...':'Aguardando sync';
   const slast=document.getElementById('sync-last');if(slast) slast.textContent=label;
 }
 
 function updateSyncUI(){
+  // Indicador no top bar
   const ss=document.getElementById('sync-status');
-  if(ss) ss.style.display=fbUrl?'flex':'none';
+  if(ss) ss.style.display=authUser?'flex':'none';
 
-  const shareBox=document.getElementById('jb-share-box');
-  if(shareBox){
-    shareBox.style.display=fbUrl?'block':'none';
-    const sc=document.getElementById('jb-share-code');
-    if(sc) sc.textContent=fbUrl;
+  // Tela de conta
+  const dn=document.getElementById('auth-display-name');
+  const de=document.getElementById('auth-display-email');
+  if(dn) dn.textContent=currentUser||'—';
+  if(de) de.textContent=authUser?.email||'—';
+
+  if(authUser&&lastSyncTime>0){
+    const hhmm=new Date(lastSyncTime).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    setSyncStatus('ok',`Atualizado às ${hhmm}`);
+  } else if(!authUser){
+    setSyncStatus('off','Faça login para sincronizar');
   }
-  if(fbUrl&&lastSync) setSyncStatus('ok',`Atualizado às ${lastSync}`);
-  else if(!fbUrl) setSyncStatus('off','Nunca sincronizado');
 }
 
 function startAutoSync(){
   if(syncTimer) clearInterval(syncTimer);
-  if(fbUrl) syncTimer=setInterval(()=>{if(document.hasFocus()) doSync()},30000);
+  // Auto-sync a cada 5 minutos quando em foco (Firestore cobra por leitura)
+  if(authUser) syncTimer=setInterval(()=>{
+    if(document.hasFocus()) fsSync();
+  },300000);
+}
+
+let activeSyncTimer=null;
+
+// Sync a cada 30s enquanto o usuário está dentro de uma pescaria ativa
+function startActiveSync(){
+  if(activeSyncTimer) clearInterval(activeSyncTimer);
+  if(authUser) activeSyncTimer=setInterval(()=>{
+    if(document.hasFocus()) fsSync();
+  },30000);
+}
+
+function stopActiveSync(){
+  if(activeSyncTimer){clearInterval(activeSyncTimer);activeSyncTimer=null;}
 }
 
 // ═══════════════════════════════════════════════════════
@@ -958,17 +959,32 @@ function showView(name,push=true){
   // Top actions
   document.getElementById('tba').innerHTML='';
   if(name==='trip-detail'){
-    document.getElementById('tba').innerHTML=`<button class="btn-icon" id="edit-trip-btn" onclick="editCurrentTrip()" title="Editar">✏️</button>`;
+    document.getElementById('tba').innerHTML=`<button class="btn-icon" id="edit-trip-btn" onclick="editCurrentTrip()" title="Editar" style="display:none">✏️</button><button class="btn-icon" id="finish-trip-btn" onclick="confirmFinalizeTrip()" title="Finalizar pescaria" style="color:var(--teal);display:none">🏁</button><button class="btn-icon" id="del-trip-btn" onclick="confirmDelTrip()" title="Excluir pescaria" style="color:var(--red);display:none">🗑️</button><button class="btn-icon" id="leave-trip-btn" onclick="leaveTrip()" title="Sair da pescaria" style="color:var(--amber);display:none">🚪</button>`;
+    // Mostra botões imediatamente usando cache _currentTrip
+    if(_currentTrip){
+      const t=_currentTrip;
+      const isOrg=t.organizer===currentUser;
+      const finalized=t.status==='finalizada';
+      const isMember=(t.participants||[]).includes(currentUser);
+      const eb=document.getElementById('edit-trip-btn');
+      const fb=document.getElementById('finish-trip-btn');
+      const db=document.getElementById('del-trip-btn');
+      const lb=document.getElementById('leave-trip-btn');
+      if(eb) eb.style.display=(isOrg&&!finalized)?'flex':'none';
+      if(fb) fb.style.display=(isOrg&&!finalized)?'flex':'none';
+      if(db) db.style.display=isOrg?'flex':'none';
+      if(lb) lb.style.display=(!isOrg&&isMember&&!finalized)?'flex':'none';
+    }
   }
   updateSyncUI();
-  if(fbUrl) document.getElementById('sync-status').style.display='flex';
+  if(authUser) document.getElementById('sync-status').style.display='flex';
 
   // User bar
   const ub=document.getElementById('cur-user-bar');
   ub.style.display=(currentUser&&name!=='setup')?'flex':'none';
   if(currentUser) document.getElementById('cur-user-lbl').textContent='Você: '+currentUser;
 
-  // Loads
+  // Carrega telas
   if(name==='dashboard') renderDashboard();
   if(name==='history') renderHistory();
   if(name==='profile') renderProfile();
@@ -979,45 +995,54 @@ function showView(name,push=true){
 }
 
 function goBack(){
+  stopActiveSync();
   S.history.pop();
   const prev=S.history[S.history.length-1]||'dashboard';
   showView(prev,false);
 }
 
 function goToDashboard(){
+  stopActiveSync();
   S.history=['dashboard'];
   showView('dashboard',false);
 }
 
 // ═══════════════════════════════════════════════════════
-// ONBOARDING
+// AUTENTICAÇÃO — handlers de UI
 // ═══════════════════════════════════════════════════════
-function setupConfirmName(){
-  const n=document.getElementById('setup-name').value.trim();
-  if(!n){toast('Digite seu nome para continuar','t-err');return}
-  setCurrentUser(n);
-  document.getElementById('onb-welcome-name').textContent=n;
-  document.getElementById('onb-name-step').style.display='none';
-  document.getElementById('onb-action-step').style.display='block';
-}
-
-document.getElementById('setup-name').addEventListener('keydown',e=>{
-  if(e.key==='Enter') setupConfirmName();
-});
-
-function setupCreateTrip(){
-  S.history=['dashboard'];
-  showNewTripForm();
-}
-
-function setupJoinTrip(){
-  S.history=['dashboard'];
-  showView('join');
-}
-
-function promptChangeUser(){
-  const name=prompt('Seu nome:',currentUser);
-  if(name&&name.trim()){setCurrentUser(name.trim());toast('Identidade atualizada ✓','t-ok')}
+async function promptChangeUser(){
+  const name=prompt('Seu nome de pescador:',currentUser);
+  if(!name||!name.trim()) return;
+  const novoNome=name.trim();
+  const nomeAntigo=currentUser;
+  try{
+    if(authUser) await authUser.updateProfile({displayName:novoNome});
+  }catch(e){console.warn('updateProfile:',e.message)}
+  // Atualiza nome em capturas e pescarias existentes
+  if(nomeAntigo&&nomeAntigo!==novoNome){
+    const [allC,allT]=await Promise.all([dbAll('catches'),dbAll('trips')]);
+    const batch=authUser?fdb.batch():null;
+    for(const c of allC){
+      if(c.angler===nomeAntigo){
+        c.angler=novoNome;c.updatedAt=new Date().toISOString();
+        await dbPut('catches',c);
+        if(batch) batch.set(fdb.collection('catches').doc(c.id),c);
+      }
+    }
+    for(const t of allT){
+      if(t.participants?.includes(nomeAntigo)||t.organizer===nomeAntigo){
+        if(t.participants) t.participants=t.participants.map(p=>p===nomeAntigo?novoNome:p);
+        if(t.organizer===nomeAntigo) t.organizer=novoNome;
+        t.updatedAt=new Date().toISOString();
+        await dbPut('trips',t);
+        if(batch) batch.set(fdb.collection('trips').doc(t.id),t);
+      }
+    }
+    if(batch) batch.commit().catch(e=>console.warn('batch nome:',e.message));
+  }
+  setCurrentUser(novoNome);
+  updateSyncUI();
+  toast('Nome atualizado ✓','t-ok');
 }
 
 // ═══════════════════════════════════════════════════════
@@ -1027,7 +1052,7 @@ async function doJoin(){
   const code=document.getElementById('join-code').value.trim().toUpperCase();
   if(code.length!==6){toast('O código deve ter 6 letras','t-err');return}
 
-  // First try local
+  // Tenta encontrar localmente primeiro
   const allTrips=await dbAll('trips');
   const local=allTrips.find(t=>shortCode(t.id)===code);
   if(local){
@@ -1036,40 +1061,45 @@ async function doJoin(){
       local.participants.push(currentUser);
       local.updatedAt=new Date().toISOString();
       await dbPut('trips',local);
-      jbPushItem('trips',local);
+      await fsPushItem('trips',local);
     }
     toast(`Entrou em "${local.name}"! 🎣`,'t-ok');
     S.tripId=local.id;showView('trip-detail');return;
   }
 
-  // Try remote via JSONBin sync
-  if(fbUrl){
+  // Tenta no Firestore via query pelo campo 'code'
+  if(authUser){
     setSyncStatus('ing','Procurando na nuvem...');
     try{
-      await doSync(); // pull everything down first
-      const refreshed=await dbAll('trips');
-      const found=refreshed.find(t=>shortCode(t.id)===code);
-      if(found){
-        if(!found.participants) found.participants=[];
-        if(!found.participants.includes(currentUser)){
-          found.participants.push(currentUser);
-          found.updatedAt=new Date().toISOString();
-          await dbPut('trips',found);
-          jbPushItem('trips',found);
+      const snap=await fdb.collection('trips').where('code','==',code).get();
+      if(!snap.empty){
+        const tripData=snap.docs[0].data();
+        if(!tripData.participants) tripData.participants=[];
+        if(!tripData.participants.includes(currentUser)){
+          tripData.participants.push(currentUser);
+          tripData.updatedAt=new Date().toISOString();
+          await fdb.collection('trips').doc(tripData.id).set(tripData);
         }
-        toast(`Entrou em "${found.name}"! 🎣`,'t-ok');
-        S.tripId=found.id;showView('trip-detail');return;
+        await dbPut('trips',tripData);
+        setSyncStatus('ok','Conectado ☁️');
+        toast(`Entrou em "${tripData.name}"! 🎣`,'t-ok');
+        S.tripId=tripData.id;showView('trip-detail');return;
       }
-    }catch{}
+    }catch(e){
+      setSyncStatus('off','Erro na busca');
+      console.warn('doJoin Firestore:',e.message);
+    }
   }
-  toast('Código não encontrado. Peça ao organizador para confirmar.','t-err');
+  toast('Código não encontrado. Verifique com o organizador.','t-err');
 }
 
 // ═══════════════════════════════════════════════════════
 // DASHBOARD
 // ═══════════════════════════════════════════════════════
 async function renderDashboard(){
-  const trips=await dbAll('trips');
+  const allTrips=await dbAll('trips');
+  // Só mostra pescarias onde o usuário é organizador ou participante (exclui soft-deletadas)
+  const trips=allTrips.filter(t=>!t.deletedAt&&t.status!=='finalizada'&&(t.organizer===currentUser||(t.participants||[]).includes(currentUser)));
   const allC=await dbAll('catches');
   trips.sort((a,b)=>new Date(b.startDate||b.createdAt)-new Date(a.startDate||a.createdAt));
   const el=document.getElementById('trips-list');
@@ -1138,7 +1168,7 @@ async function joinTrip(id,e){
     trip.participants.push(currentUser);
     trip.updatedAt=new Date().toISOString();
     await dbPut('trips',trip);
-    if(fbUrl) jbPushItem('trips',trip);
+    await fsPushItem('trips',trip);
   }
   toast(`Você entrou em "${trip.name}"! 🎣`,'t-ok');
   renderDashboard();
@@ -1233,7 +1263,9 @@ async function saveTrip(){
   const id=S.editTripId||uid();
   let createdAt=new Date().toISOString();
   if(S.editTripId){const ex=await dbGet('trips',id);createdAt=ex?.createdAt||createdAt}
-  const trip={id,name,
+  const trip={
+    id,name,
+    code:shortCode(id),  // campo para query Firestore
     pesqueiro:document.getElementById('tf-pesqueiro').value.trim(),
     city:document.getElementById('tf-city').value.trim(),
     state:document.getElementById('tf-state').value.trim().toUpperCase(),
@@ -1247,16 +1279,18 @@ async function saveTrip(){
     createdAt,updatedAt:new Date().toISOString()
   };
   if(!S.editTripId){
-    await dbPut('checklists',{tripId:id,items:defaultChecklist()});
+    await dbPut('checklists',{tripId:id,items:defaultChecklist(),updatedAt:new Date().toISOString()});
   }
+  // Salva local e navega imediatamente
   await dbPut('trips',trip);
-  if(fbUrl) jbPushItem('trips',trip);
   toast(S.editTripId?'Pescaria atualizada! 🎣':'Pescaria criada! Boas capturas! 🎣','t-ok');
   S.tripId=trip.id;showView('trip-detail');
+  // Push Firestore em background
+  fsPushItem('trips',trip).catch(e=>console.warn('fsPushItem saveTrip:',e.message));
 }
 
 function defaultChecklist(){
-  return ['Vara e carretilha/molinete','Linha reserva e anzóis','Chumbadas e giratórias','Iscas',
+  return['Vara e carretilha/molinete','Linha reserva e anzóis','Chumbadas e giratórias','Iscas',
     'Repelente','Protetor solar','Boné ou chapéu','Água e lanche','Documentos',
     'Celular carregado + powerbank','Capa de chuva','Cadeira ou isopor'
   ].map(l=>({id:uid(),label:l,done:false}));
@@ -1265,43 +1299,129 @@ function defaultChecklist(){
 // ═══════════════════════════════════════════════════════
 // TRIP DETAIL
 // ═══════════════════════════════════════════════════════
-async function openTrip(id){S.tripId=id;S.tab='cap';showView('trip-detail')}
+let _currentTrip=null;
+async function openTrip(id){
+  S.tripId=id;S.tab='cap';
+  _currentTrip=await dbGet('trips',id);
+  startActiveSync();showView('trip-detail');
+}
 
 async function renderTripDetail(){
-  const t=await dbGet('trips',S.tripId);
+  const t=_currentTrip||await dbGet('trips',S.tripId);
   if(!t){showView('dashboard');return}
+  _currentTrip=t;
   document.getElementById('td-name').textContent=t.name;
   document.getElementById('top-title').textContent=t.name.length>22?t.name.slice(0,20)+'…':t.name;
   const loc=[t.pesqueiro,t.city&&t.state?`${t.city}/${t.state}`:t.city||t.state].filter(Boolean).join(' · ');
-  document.getElementById('td-meta').textContent=`📍 ${loc||'Local não informado'} · ${fmtRange(t.startDate,t.endDate)} · ${t.participants?.length||0} pescadores`;
+  const isOrg=t.organizer===currentUser;
+  const code=shortCode(t.id);
+  document.getElementById('td-meta').textContent=`📍 ${loc||'Local não informado'} · ${fmtRange(t.startDate,t.endDate)} · ${t.participants?.length||0} pescadores · Código: ${code}`;
 
-  // RESET TABS — using the correct ID
+  // Mostra organizador abaixo do meta
+  let orgBar=document.getElementById('td-org-bar');
+  if(!orgBar){
+    orgBar=document.createElement('div');orgBar.id='td-org-bar';
+    orgBar.style.cssText='font-size:11.5px;margin-top:4px;margin-bottom:4px';
+    document.getElementById('td-meta').after(orgBar);
+  }
+  orgBar.innerHTML=`<span style="color:var(--text-muted)">👑 Organizador: </span><span style="color:var(--amber);font-weight:600">${esc(t.organizer||'—')}</span>${isOrg?' <span style="color:var(--teal);font-size:10px">(você)</span>':''}`;
+
+  // Reset tabs
   const mainTabs=document.getElementById('trip-tabs');
   mainTabs.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',i===0));
   document.querySelectorAll('[id^="tab-pane-"]').forEach((p,i)=>p.classList.toggle('active',i===0));
   S.tab='cap';
 
-  const eb=document.getElementById('edit-trip-btn');
-  if(eb) eb.style.display=t.organizer===currentUser?'flex':'none';
-
-  // Show trip code
-  const code=shortCode(t.id);
-  document.getElementById('td-meta').textContent+=` · Código: ${code}`;
+  // Badge de finalizada no header da pescaria
+  const finalized=t.status==='finalizada';
+  let fzBadge=document.getElementById('td-finalized-badge');
+  if(finalized){
+    if(!fzBadge){fzBadge=document.createElement('span');fzBadge.id='td-finalized-badge';fzBadge.style.cssText='font-size:10.5px;color:var(--teal);font-weight:600;margin-left:6px';document.getElementById('td-name').after(fzBadge);}
+    fzBadge.textContent='🏁 Finalizada';
+  } else if(fzBadge){fzBadge.remove();}
 
   await renderCatches();
+}
+
+async function confirmDelTrip(){
+  const t=await dbGet('trips',S.tripId);
+  if(!t) return;
+  if(t.organizer!==currentUser){toast('Só o organizador pode excluir a pescaria','t-err');return}
+  showModal('🗑️ Excluir Pescaria',`Excluir "${t.name}" permanentemente? Todas as capturas serão removidas.`,async()=>{
+    const catches=await dbByIdx('catches','tripId',t.id);
+    const deletedAt=new Date().toISOString();
+    // Remove local imediatamente — UI responde na hora
+    await dbDel('trips',t.id);
+    for(const c of catches) await dbDel('catches',c.id);
+    await dbDel('checklists',t.id);
+    toast('Pescaria excluída','t-info');
+    goToDashboard();
+    // Soft-delete no Firestore em background
+    if(authUser){
+      fdb.collection('trips').doc(t.id).set({...t,deletedAt,updatedAt:deletedAt}).catch(e=>console.warn('soft-delete Firestore:',e.message));
+      for(const c of catches) fdb.collection('catches').doc(c.id).delete().catch(()=>{});
+      fdb.collection('checklists').doc(t.id).delete().catch(()=>{});
+    }
+  },'Sim, excluir');
+}
+
+async function confirmFinalizeTrip(){
+  const t=await dbGet('trips',S.tripId);
+  if(!t||t.organizer!==currentUser){toast('Apenas o organizador pode finalizar','t-err');return}
+  showModal('🏁 Finalizar Pescaria',`Isso encerrará "${t.name}" para todos os participantes. A pescaria passará para o Histórico.`,async()=>{
+    t.status='finalizada';
+    t.finalizedAt=new Date().toISOString();
+    t.updatedAt=new Date().toISOString();
+    // Salva local e navega imediatamente
+    await dbPut('trips',t);
+    toast('Pescaria finalizada! 🏁','t-ok');
+    goToDashboard();
+    // Push Firestore em background
+    fsPushItem('trips',t).catch(e=>console.warn('fsPushItem finalizar:',e.message));
+  },'Finalizar');
+}
+
+async function leaveTrip(){
+  const t=await dbGet('trips',S.tripId);
+  if(!t) return;
+  if(t.organizer===currentUser){toast('O organizador não pode sair. Exclua a pescaria se quiser encerrá-la.','t-err');return}
+  showModal('🚪 Sair da Pescaria',`Sair de "${t.name}"? Você precisará do código para entrar novamente.`,async()=>{
+    t.participants=(t.participants||[]).filter(p=>p!==currentUser);
+    t.updatedAt=new Date().toISOString();
+    // Atualiza Firestore sem o participante
+    if(authUser) await fsPushItem('trips',t).catch(()=>{});
+    // Remove do local (não aparece mais no dashboard)
+    await dbDel('trips',t.id);
+    toast('Você saiu da pescaria','t-info');
+    goToDashboard();
+  },'Sim, sair');
+}
+
+async function kickMember(name,e){
+  if(e) e.stopPropagation();
+  const t=await dbGet('trips',S.tripId);
+  if(!t||t.organizer!==currentUser){toast('Apenas o organizador pode remover participantes','t-err');return}
+  showModal('👢 Remover Participante',`Remover "${name}" da pescaria?`,async()=>{
+    t.participants=(t.participants||[]).filter(p=>p!==name);
+    t.updatedAt=new Date().toISOString();
+    await dbPut('trips',t);
+    await fsPushItem('trips',t);
+    toast(`${name} foi removido da pescaria`,'t-info');
+    renderInfo();
+  },'Sim, remover');
 }
 
 // ── TABS — FIXED IMPLEMENTATION ──
 function swTab(tab){
   S.tab=tab;
   const tabs=['cap','rank','info','rat','rep'];
-  // Use the explicit ID
   const mainTabs=document.getElementById('trip-tabs');
   mainTabs.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',tabs[i]===tab));
   tabs.forEach(t=>{
     const pane=document.getElementById('tab-pane-'+t);
     if(pane) pane.classList.toggle('active',t===tab);
   });
+  if(tab==='cap') renderCatches();
   if(tab==='rank') renderRankings();
   if(tab==='info') renderInfo();
   if(tab==='rat') renderRateio();
@@ -1312,7 +1432,7 @@ function swTab(tab){
 // BAITS — FIXED EMOJI
 // ═══════════════════════════════════════════════════════
 const BAITS=[
-  {id:'minhoca',    label:'🐛 Minhoca'},      // changed from 🪱 for compatibility
+  {id:'minhoca',    label:'🐛 Minhoca'},
   {id:'minhocucu',  label:'🐜 Minhocuçu'},
   {id:'isca_branca',label:'⬜ Isca Branca'},
   {id:'embutido',   label:'🌭 Embutido'},
@@ -1369,10 +1489,19 @@ function fishEmoji(s){
   if(!s) return '🐟';
   const l=s.toLowerCase();
   if(l.includes('tucun')) return '🐠';
-  if(l.includes('tambaqui')||l.includes('pacu')) return '🐡';
-  if(l.includes('piranha')) return '🦷';
-  if(l.includes('dourado')) return '✨';
-  return '🎣';
+  if(l.includes('pacu')||l.includes('tambaqui')) return '🐡';
+  if(l.includes('piranha')) return '🐟';
+  if(l.includes('dourado')) return '⭐';
+  if(l.includes('pintado')||l.includes('cachara')) return '🐟';
+  if(l.includes('pirarara')||l.includes('filhote')||l.includes('jaú')) return '🐟';
+  if(l.includes('pirarucu')) return '🐟';
+  if(l.includes('traíra')||l.includes('traira')) return '🐟';
+  if(l.includes('tilápia')||l.includes('tilapia')) return '🐟';
+  if(l.includes('corvina')) return '🐟';
+  if(l.includes('barbado')||l.includes('mandi')||l.includes('curupe')) return '🐟';
+  if(l.includes('bicuda')||l.includes('cachorra')) return '🐟';
+  if(l.includes('mariana')||l.includes('piau')) return '🐟';
+  return '🐟';
 }
 
 async function showCapForm(catchId=null){
@@ -1400,12 +1529,23 @@ async function showCapForm(catchId=null){
     const now=new Date();
     document.getElementById('cf-time').value=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
     document.getElementById('cf-angler').value=currentUser||'';
-    ['cf-species','cf-weight','cf-length','cf-notes'].forEach(id=>document.getElementById(id).value='');
+    ['cf-weight','cf-length','cf-notes'].forEach(id=>document.getElementById(id).value='');
+    document.getElementById('cf-species').value='';
+    document.getElementById('cf-species-custom').value='';
+    document.getElementById('cf-species-custom').style.display='none';
   } else {
     const c=await dbGet('catches',catchId);
     if(c){
       document.getElementById('cf-angler').value=c.angler||'';
-      document.getElementById('cf-species').value=c.species||'';
+      const KNOWN_SPECIES=['Barbado','Bicuda','Cachorra','Caranha','Corvina','Curupeté','Filhote','Jaú','Mandi','Mariana','Pacu','Piau','Pintado','Pirarara','Pirarucu','Piranha','Tilápia','Traíra','Tucunaré'];
+      if(c.species && !KNOWN_SPECIES.includes(c.species)){
+        document.getElementById('cf-species').value='__outro__';
+        document.getElementById('cf-species-custom').value=c.species;
+        document.getElementById('cf-species-custom').style.display='block';
+      } else {
+        document.getElementById('cf-species').value=c.species||'';
+        document.getElementById('cf-species-custom').style.display='none';
+      }
       document.getElementById('cf-weight').value=c.weight||'';
       document.getElementById('cf-length').value=c.length||'';
       document.getElementById('cf-time').value=c.time||'';
@@ -1415,6 +1555,12 @@ async function showCapForm(catchId=null){
   }
   document.getElementById('cf-cancel').onclick=()=>showView('trip-detail');
   showView('capture-form');
+}
+
+function onSpeciesChange(val){
+  const custom=document.getElementById('cf-species-custom');
+  if(val==='__outro__'){custom.style.display='block';custom.focus();}
+  else custom.style.display='none';
 }
 
 async function saveCatch(){
@@ -1428,7 +1574,7 @@ async function saveCatch(){
   let createdAt=new Date().toISOString();
   if(S.editCatchId){const ex=await dbGet('catches',id);createdAt=ex?.createdAt||createdAt}
   const catchObj={id,tripId:S.tripId,angler,
-    species:document.getElementById('cf-species').value.trim(),
+    species:(()=>{const sel=document.getElementById('cf-species').value;return sel==='__outro__'?document.getElementById('cf-species-custom').value.trim():sel;})(),
     weight,length:document.getElementById('cf-length').value,
     time:document.getElementById('cf-time').value,
     bait:S.selBait||null,
@@ -1436,7 +1582,7 @@ async function saveCatch(){
     createdAt,updatedAt:new Date().toISOString()
   };
   await dbPut('catches',catchObj);
-  if(fbUrl) jbPushItem('catches',catchObj);
+  await fsPushItem('catches',catchObj);
   toast(S.editCatchId?'Captura atualizada! 🐟':'Peixe registrado! 🎣','t-ok');
   if(!S.editCatchId) spawnRipple();
   if(isRec){setTimeout(spawnConfetti,250);setTimeout(()=>toast('🏆 NOVO RECORDE HISTÓRICO!','t-ok'),320)}
@@ -1445,7 +1591,9 @@ async function saveCatch(){
 
 async function confirmDelCatch(id){
   showModal('Remover Captura','Remover esta captura permanentemente?',async()=>{
-    await dbDel('catches',id);toast('Captura removida','t-info');await renderCatches();
+    await dbDel('catches',id);
+    await fsDeleteItem('catches',id);
+    toast('Captura removida','t-info');await renderCatches();
   });
 }
 
@@ -1481,23 +1629,25 @@ async function renderRankings(){
   const medals=['🥇','🥈','🥉'];
 
   function lbRows(list,key,unit,fmt){
-    if(!list.length) return '<p style="text-align:center;color:var(--text-muted);padding:20px 0;font-size:13px">Sem dados.</p>';
+    if(!list.length) return '<p style="text-align:center;color:var(--text-muted);padding:20px 0;font-size:13px">Sem dados registrados ainda.</p>';
     let h='';
-    list.slice(0,8).forEach((a,i)=>{
+    list.forEach((a,i)=>{
       const v=fmt?fmt(a[key]):a[key];
       const isCur=a.name===currentUser;
+      const isLast=i===list.length-1&&list.length>1;
       h+=`<div class="lb-row r${i+1}" style="${isCur?'outline:1px solid rgba(78,205,196,.3)':''}">
-        <span class="lb-rank">${medals[i]||(i+1)}</span>
-        <span class="lb-name">${esc(a.name)}${isCur?' <span style="font-size:9px;color:var(--teal)">você</span>':''}</span>
+        <span class="lb-rank">${medals[i]||(isLast?'🕯️':(i+1))}</span>
+        <span class="lb-name">${esc(a.name)}${isCur?' <span style="font-size:9px;color:var(--teal)">você</span>':''}${isLast?' <span style="font-size:9px;color:var(--text-muted)">lanterna</span>':''}</span>
         <span class="lb-val">${v}<span style="font-size:9.5px;color:var(--text-muted)"> ${unit}</span></span>
       </div>`;
     });
     const zeros=all.filter(a=>a.n===0);
     zeros.forEach(a=>{
+      const isCur=a.name===currentUser;
       h+=`<div class="lb-row bode">
         <span class="lb-rank">🐐</span>
-        <span class="lb-name">${esc(a.name)}</span>
-        <span class="lb-val" style="color:var(--red);font-size:13px">0 peixes</span>
+        <span class="lb-name">${esc(a.name)}${isCur?' <span style="font-size:9px;color:var(--teal)">você</span>':''} <span style="font-size:9px;color:var(--red)">sem peixe ainda!</span></span>
+        <span class="lb-val" style="color:var(--red);font-size:13px">0</span>
       </div>`;
     });
     return h;
@@ -1505,23 +1655,35 @@ async function renderRankings(){
 
   function spContent(){
     const spMap={};
-    cc.forEach(c=>{const sp=c.species||'Não identificado';if(!spMap[sp]) spMap[sp]={n:0,bw:0};spMap[sp].n++;const w=+c.weight||0;if(w>spMap[sp].bw) spMap[sp].bw=w});
+    cc.forEach(c=>{
+      const sp=c.species||'Não identificado';
+      if(!spMap[sp]) spMap[sp]={n:0,bw:0,byAngler:{}};
+      spMap[sp].n++;
+      const w=+c.weight||0;
+      if(w>spMap[sp].bw) spMap[sp].bw=w;
+      spMap[sp].byAngler[c.angler]=(spMap[sp].byAngler[c.angler]||0)+1;
+    });
     const sps=Object.entries(spMap).sort((a,b)=>b[1].n-a[1].n);
     const max=sps[0]?.[1].n||1;
-    return sps.map(([sp,s])=>`<div class="sp-row">
-      <div style="font-size:19px">${fishEmoji(sp)}</div>
-      <div style="flex:1;min-width:0">
-        <div class="sp-name">${esc(sp)}</div>
-        <div class="sp-bar-wrap"><div class="sp-bar" style="width:${(s.n/max*100).toFixed(0)}%"></div></div>
-        ${s.bw>0?`<div style="font-size:10px;color:var(--text-muted)">Maior: ${s.bw.toFixed(2)}kg</div>`:''}
-      </div>
-      <div class="sp-cnt">${s.n}</div>
-    </div>`).join('');
+    return sps.map(([sp,s])=>{
+      const top=Object.entries(s.byAngler).sort((a,b)=>b[1]-a[1]).map(([n,c])=>`${esc(n)}: ${c}`).join(' · ');
+      return `<div class="sp-row">
+        <div style="font-size:19px">${fishEmoji(sp)}</div>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:3px">
+            <div class="sp-name">${esc(sp)}</div>
+            <div class="sp-cnt" style="font-size:13px">${s.n}</div>
+          </div>
+          <div class="sp-bar-wrap"><div class="sp-bar" style="width:${(s.n/max*100).toFixed(0)}%"></div></div>
+          ${top?`<div style="font-size:10px;color:var(--text-muted);margin-top:2px">${top}</div>`:''}
+        </div>
+      </div>`;
+    }).join('');
   }
 
   if(S.rankTab==='qtd') el.innerHTML=lbRows([...withF].sort((a,b)=>b.n-a.n||b.tw-a.tw),'n','peixes',null);
   else if(S.rankTab==='peso') el.innerHTML=lbRows([...withF].sort((a,b)=>b.tw-a.tw),'tw','kg',v=>v.toFixed(2));
-  else if(S.rankTab==='tam') el.innerHTML=lbRows([...withF].sort((a,b)=>b.bw-a.bw),'bw','kg',v=>v.toFixed(2));
+  else if(S.rankTab==='tam') el.innerHTML=lbRows([...withF].filter(a=>a.bl>0).sort((a,b)=>b.bl-a.bl),'bl','cm',v=>String(Math.round(v)));
   else if(S.rankTab==='esp') el.innerHTML=spContent();
 }
 
@@ -1543,7 +1705,6 @@ async function renderInfo(){
   const loc=[trip.pesqueiro,trip.city&&trip.state?`${trip.city}/${trip.state}`:trip.city||trip.state].filter(Boolean).join(', ');
   const done=cl.items.filter(i=>i.done).length;
 
-  // Share code
   const code=shortCode(trip.id);
   let html=`<div class="share-code-box">
     <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Código da Pescaria</div>
@@ -1556,9 +1717,20 @@ async function renderInfo(){
     ${infoRow('📌','Local',loc||'Não informado')}
     ${trip.startDate?infoRow('📅','Período',fmtRange(trip.startDate,trip.endDate)):''}
     ${trip.arrivalTime?infoRow('🕐','Horário de chegada',trip.arrivalTime):''}
-    ${infoRow('👑','Organizador',trip.organizer||'Não definido')}
-    ${infoRow('👥','Participantes',(trip.participants||[]).join(', ')||'Nenhum')}
-    ${trip.notes?infoRow('📝','Observações',trip.notes):''}
+    ${infoRow('👑','Organizador',trip.organizer||'Não definido')}`;
+  // Participantes com botão de remoção para o organizador
+  const parts=trip.participants||[];
+  html+=`<div class="info-row"><div class="ik">👥</div><div style="flex:1"><div class="ik2">Participantes (${parts.length})</div>`;
+  if(parts.length){
+    parts.forEach(p=>{
+      html+=`<div style="display:flex;align-items:center;justify-content:space-between;padding:3px 0">
+        <div class="iv2">${esc(p)}${p===trip.organizer?` <span style="color:var(--amber);font-size:10px">👑</span>`:''}</div>
+        ${isOrg&&p!==currentUser?`<button class="btn-icon" onclick="kickMember('${p.replace(/'/g,"\\'")}',event)" style="color:var(--red);font-size:12px" title="Remover">👢</button>`:''}
+      </div>`;
+    });
+  }else{html+=`<div class="iv2" style="color:var(--text-muted)">Nenhum</div>`;}
+  html+=`</div></div>`;
+  html+=`${trip.notes?infoRow('📝','Observações',trip.notes):''}
     <div class="divider"></div>
     <div class="sec-hd">
       <h3 style="margin-bottom:0">✅ Checklist (${done}/${cl.items.length})</h3>
@@ -1593,8 +1765,9 @@ async function toggleCL(itemId){
   const cl=await dbGet('checklists',S.tripId)||{tripId:S.tripId,items:defaultChecklist()};
   const item=cl.items.find(i=>i.id===itemId);
   if(item) item.done=!item.done;
+  cl.updatedAt=new Date().toISOString();
   await dbPut('checklists',cl);
-  if(fbUrl) jbPushItem('checklists',cl);
+  await fsPushItem('checklists',cl);
   const trip=await dbGet('trips',S.tripId);
   renderCL(cl,trip?.organizer===currentUser);
 }
@@ -1603,13 +1776,19 @@ async function addClItem(){
   const label=prompt('Novo item:');if(!label?.trim()) return;
   const cl=await dbGet('checklists',S.tripId)||{tripId:S.tripId,items:[]};
   cl.items.push({id:uid(),label:label.trim(),done:false});
-  await dbPut('checklists',cl);renderInfo();
+  cl.updatedAt=new Date().toISOString();
+  await dbPut('checklists',cl);
+  await fsPushItem('checklists',cl);
+  renderInfo();
 }
 
 async function delClItem(itemId){
   const cl=await dbGet('checklists',S.tripId);if(!cl) return;
   cl.items=cl.items.filter(i=>i.id!==itemId);
-  await dbPut('checklists',cl);renderInfo();
+  cl.updatedAt=new Date().toISOString();
+  await dbPut('checklists',cl);
+  await fsPushItem('checklists',cl);
+  renderInfo();
 }
 
 // ═══════════════════════════════════════════════════════
@@ -1652,13 +1831,36 @@ async function renderRateio(){
     <div style="font-family:'Oswald',sans-serif;font-size:18px;color:var(--amber)">R$ ${ppTotal.toFixed(2).replace('.',',')}</div>
   </div>`;
   if(ps.length){
-    html+=`<div class="divider"></div><h3>Participantes</h3>`;
-    ps.forEach(p=>{html+=`<div class="rit">
-      <span style="font-size:12.5px;color:var(--text-dim)">🎣 ${esc(p)}${p===trip.organizer?' 👑':''}</span>
-      <div style="font-family:'Oswald',sans-serif;font-size:15px">R$ ${ppTotal.toFixed(2).replace('.',',')}</div>
-    </div>`});
+    const payments=trip.payments||{};
+    html+=`<div class="divider"></div><h3>Confirmação de Pagamento</h3>`;
+    ps.forEach(p=>{
+      const paid=!!payments[p];
+      const toggleAttr=isOrg?`onclick="togglePayment('${p.replace(/'/g,"\\'")}')" style="cursor:pointer"`:`style="cursor:default"`;
+      html+=`<div class="rit" style="${paid?'opacity:.6':''}">
+        <span style="font-size:12.5px;color:var(--text-dim)">🎣 ${esc(p)}${p===trip.organizer?' 👑':''}</span>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="font-family:'Oswald',sans-serif;font-size:15px">R$ ${ppTotal.toFixed(2).replace('.',',')}</div>
+          <div ${toggleAttr} title="${isOrg?(paid?'Marcar como não pago':'Marcar como pago'):(paid?'Pago':'Pendente')}">
+            <span style="font-size:18px">${paid?'✅':'⬜'}</span>
+          </div>
+        </div>
+      </div>`;
+    });
+    const paidCount=ps.filter(p=>!!(trip.payments||{})[p]).length;
+    html+=`<p style="font-size:11.5px;color:var(--text-muted);text-align:center;margin-top:6px">${paidCount}/${ps.length} pagamentos confirmados</p>`;
   }
   el.innerHTML=html;
+}
+
+async function togglePayment(participantName){
+  const trip=await dbGet('trips',S.tripId);
+  if(!trip||trip.organizer!==currentUser){toast('Apenas o organizador pode confirmar pagamentos','t-err');return}
+  if(!trip.payments) trip.payments={};
+  trip.payments[participantName]=!trip.payments[participantName];
+  trip.updatedAt=new Date().toISOString();
+  await dbPut('trips',trip);
+  await fsPushItem('trips',trip);
+  renderRateio();
 }
 
 // ═══════════════════════════════════════════════════════
@@ -1700,6 +1902,21 @@ function buildReport(trip,cc){
     const big=cc.reduce((m,c)=>(+c.weight||0)>m.w?{w:+c.weight,sp:c.species,an:c.angler}:m,{w:0});
     if(big.w>0) r+=`🏆 Maior: ${big.w.toFixed(2)}kg${big.sp?` (${big.sp})`:''} — ${big.an}\n`;
   }
+  const totalCost=(trip.costs||[]).reduce((s,c)=>s+(+c.value||0),0);
+  const ps=trip.participants||[];
+  if(totalCost>0||ps.length){
+    const pp=ps.length>0&&totalCost>0?totalCost/ps.length:0;
+    const payments=trip.payments||{};
+    r+=`\n${line}\n💰 *FINANCEIRO*\n${line}\n`;
+    if(totalCost>0){
+      r+=`Total geral: R$ ${totalCost.toFixed(2).replace('.',',')}\n`;
+      if(pp>0) r+=`Por pessoa: R$ ${pp.toFixed(2).replace('.',',')}\n`;
+    }
+    if(ps.length){
+      r+='\nPagamentos:\n';
+      ps.forEach(p=>{r+=`${payments[p]?'✅':'⬜'} ${p}${payments[p]?' (pago)':' (pendente)'}\n`});
+    }
+  }
   r+=`\n${line}\n⚡ _FishLog_ 🎣 _por Portrex_\n_"Cada peixe tem história. Cada pescaria tem campeão."_\n`;
   return r;
 }
@@ -1717,9 +1934,15 @@ async function copyReport(){
 // HISTORY
 // ═══════════════════════════════════════════════════════
 async function renderHistory(){
-  const trips=await dbAll('trips');
-  const cc=await dbAll('catches');
+  // Mostra loading imediatamente antes de qualquer await
   const el=document.getElementById('history-content');
+  el.innerHTML=`<div class="empty"><div class="empty-ico">⏳</div><div class="empty-ttl">Carregando...</div></div>`;
+  const allTrips=await dbAll('trips');
+  // Separa finalizadas das ativas para exibição diferenciada
+  const myTrips=allTrips.filter(t=>!t.deletedAt&&(t.organizer===currentUser||(t.participants||[]).includes(currentUser)));
+  const finalized=myTrips.filter(t=>t.status==='finalizada').sort((a,b)=>new Date(b.finalizedAt||b.updatedAt)-new Date(a.finalizedAt||a.updatedAt));
+  const trips=allTrips.filter(t=>!t.deletedAt);
+  const cc=await dbAll('catches');
   if(!trips.length){
     el.innerHTML=`<div class="empty"><div class="empty-ico">📜</div><div class="empty-ttl">Histórico vazio</div><div class="empty-dsc">Registre pescarias para ver estatísticas!</div></div>`;
     return;
@@ -1769,7 +1992,6 @@ async function renderHistory(){
         </div><div class="sp-cnt">${n}</div></div>`;
     });
     if(spArr[0]) html+=`<p style="font-size:11.5px;color:var(--teal);text-align:center;margin-top:8px">🔥 Mais capturada: <strong>${esc(spArr[0][0])}</strong> (${spArr[0][1]}x)</p>`;
-    if(spArr.length>1) html+=`<p style="font-size:11.5px;color:var(--text-muted);text-align:center;margin-top:3px">🌟 Mais rara: <strong>${esc(spArr[spArr.length-1][0])}</strong></p>`;
   }
 
   if(aRanked.length){
@@ -1784,6 +2006,47 @@ async function renderHistory(){
         </div></div>`;
     });
   }
+
+  // Pescarias finalizadas — resumo completo
+  if(finalized.length){
+    html+=`<div class="divider"></div><h3>🏁 Pescarias Finalizadas</h3>`;
+    finalized.forEach(t=>{
+      const tc=cc.filter(c=>c.tripId===t.id);
+      const tw=tc.reduce((s,c)=>s+(+c.weight||0),0);
+      const big=tc.reduce((m,c)=>(+c.weight||0)>m.w?{w:+c.weight,sp:c.species,an:c.angler}:m,{w:0});
+      // Ranking da pescaria
+      const st={};tc.forEach(c=>{st[c.angler]=(st[c.angler]||0)+1});
+      const rank=Object.entries(st).sort((a,b)=>b[1]-a[1]);
+      const loc=[t.pesqueiro,t.city&&t.state?`${t.city}/${t.state}`:t.city||t.state].filter(Boolean).join(' · ');
+      const fzDate=t.finalizedAt?new Date(t.finalizedAt).toLocaleDateString('pt-BR'):'—';
+      // Custos/rateio
+      const totalCost=(t.costs||[]).reduce((s,c)=>s+(+c.value||0),0);
+      const pp=t.participants?.length>0?totalCost/t.participants.length:0;
+      html+=`<div style="background:var(--card);border:1px solid rgba(78,205,196,.25);border-radius:var(--r);padding:12px;margin-bottom:10px">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px">
+          <div>
+            <div style="font-weight:700;font-size:14px">${esc(t.name)}</div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:2px">${loc||'Local não informado'} · ${fmtRange(t.startDate,t.endDate)}</div>
+            <div style="font-size:10.5px;color:var(--text-muted)">👑 ${esc(t.organizer||'—')} · 🏁 Finalizada em ${fzDate}</div>
+          </div>
+          <span style="font-size:11px;color:var(--teal);font-weight:600;white-space:nowrap">🐟 ${tc.length}</span>
+        </div>`;
+      if(rank.length){
+        html+=`<div style="font-size:11.5px;font-weight:600;color:var(--text-dim);margin-bottom:4px">Placar Final</div>`;
+        rank.slice(0,5).forEach(([name,n],i)=>{
+          const isCur=name===currentUser;
+          html+=`<div style="display:flex;justify-content:space-between;font-size:12px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)">
+            <span>${medals[i]||'·'} <span style="${isCur?'color:var(--teal);font-weight:600':''}"> ${esc(name)}</span></span>
+            <span style="color:var(--amber)">${n} peixe${n!==1?'s':''}</span>
+          </div>`;
+        });
+      }
+      if(big.w>0) html+=`<div style="font-size:11px;color:var(--text-muted);margin-top:6px">🏆 Maior: <strong style="color:var(--amber)">${big.w.toFixed(2)}kg</strong> ${big.sp?'('+esc(big.sp)+')':''} — ${esc(big.an||'?')}</div>`;
+      if(totalCost>0) html+=`<div style="font-size:11px;color:var(--text-muted);margin-top:3px">💰 Total: R$ ${totalCost.toFixed(2)} · Por pessoa: R$ ${pp.toFixed(2)}</div>`;
+      html+=`</div>`;
+    });
+  }
+
   el.innerHTML=html;
 }
 
@@ -1803,12 +2066,42 @@ const BADGES=[
   {id:'bode',ico:'🐐',name:'Sobrevivente',desc:'Pescaria sem captura',chk:c=>c.wasBode},
   {id:'species5',ico:'🐠',name:'Naturalista',desc:'5 espécies diferentes',chk:c=>c.species>=5},
   {id:'dawn',ico:'🌅',name:'Madrugador',desc:'Captura antes das 6h',chk:c=>c.dawn},
+  // Progressivos — capturas
+  {id:'hundred',ico:'💯',name:'Centenário',desc:'100 peixes registrados',chk:c=>c.n>=100},
+  {id:'twofifty',ico:'⚡',name:'Máquina de Pescar',desc:'250 peixes registrados',chk:c=>c.n>=250},
+  // Progressivos — pescarias
+  {id:'trips5',ico:'🎯',name:'Dedicado',desc:'5 pescarias participadas',chk:c=>c.trips>=5},
+  {id:'trips20',ico:'🌊',name:'Homem do Rio',desc:'20 pescarias participadas',chk:c=>c.trips>=20},
+  // Organizador
+  {id:'org1',ico:'📋',name:'Organizador',desc:'Organizou sua primeira pescaria',chk:c=>c.orgTrips>=1},
+  {id:'org5',ico:'🎖️',name:'Líder Nato',desc:'Organizou 5 pescarias',chk:c=>c.orgTrips>=5},
+  // Espécies
+  {id:'species3',ico:'🐡',name:'Curioso',desc:'3 espécies diferentes capturadas',chk:c=>c.species>=3},
+  {id:'species10',ico:'🦈',name:'Enciclopédia',desc:'10 espécies diferentes capturadas',chk:c=>c.species>=10},
+  {id:'multisp',ico:'🎨',name:'Colecionador',desc:'3 espécies em uma só pescaria',chk:c=>c.maxSpeciesTrip>=3},
+  // Tamanho
+  {id:'bl50',ico:'📏',name:'Esticador',desc:'Peixe acima de 50cm',chk:c=>c.bl>=50},
+  {id:'bl80',ico:'🗡️',name:'Gigante',desc:'Peixe acima de 80cm',chk:c=>c.bl>=80},
+  // Campeão serial
+  {id:'champ3',ico:'👑',name:'Dinastia',desc:'Campeão em 3 pescarias diferentes',chk:c=>c.champCount>=3},
+  {id:'champ5',ico:'🏅',name:'Invencível',desc:'Campeão em 5 pescarias diferentes',chk:c=>c.champCount>=5},
+  // Noturno
+  {id:'night',ico:'🌙',name:'Coruja',desc:'Captura após as 22h',chk:c=>c.night},
 ];
+
+let _profileTs=0; // timestamp do último render — evita re-render duplo pós-sync
 
 async function renderProfile(){
   if(!currentUser){showView('setup');return}
-  const allC=await dbAll('catches');
-  const allT=await dbAll('trips');
+  // Evita re-render duplo pós-sync (reduzido de 3s para 500ms)
+  const now=Date.now();
+  if(now-_profileTs<500) return;
+  _profileTs=now;
+
+  // Mostra loading imediatamente antes de qualquer await
+  document.getElementById('profile-content').innerHTML=`<div class="empty"><div class="empty-ico">⏳</div><div class="empty-ttl">Carregando...</div></div>`;
+
+  const [allC,allT]=await Promise.all([dbAll('catches'),dbAll('trips')]);
   const myC=allC.filter(c=>c.angler===currentUser);
   const myT=allT.filter(t=>t.participants?.includes(currentUser)||t.organizer===currentUser);
   const n=myC.length;
@@ -1816,12 +2109,34 @@ async function renderProfile(){
   const bw=myC.reduce((m,c)=>Math.max(m,+c.weight||0),0);
   const myBig=myC.reduce((m,c)=>(+c.weight||0)>m.w?{w:+c.weight,sp:c.species}:m,{w:0});
   const spSet=new Set(myC.map(c=>c.species).filter(Boolean));
-  let wasChamp=false;
-  for(const t of allT){const tc=allC.filter(c=>c.tripId===t.id);const st={};tc.forEach(c=>{st[c.angler]=(st[c.angler]||0)+1});if(Object.entries(st).sort((a,b)=>b[1]-a[1])[0]?.[0]===currentUser){wasChamp=true;break}}
+
+  // Agrupa catches por tripId uma vez — evita O(n×m) nos loops abaixo
+  const catchByTrip=new Map();
+  allC.forEach(c=>{if(!catchByTrip.has(c.tripId)) catchByTrip.set(c.tripId,[]);catchByTrip.get(c.tripId).push(c);});
+
+  let wasChamp=false,champCount=0;
+  for(const t of allT){
+    const tc=catchByTrip.get(t.id)||[];
+    const st={};tc.forEach(c=>{st[c.angler]=(st[c.angler]||0)+1});
+    if(Object.entries(st).sort((a,b)=>b[1]-a[1])[0]?.[0]===currentUser){wasChamp=true;champCount++;}
+  }
   let wasBode=false;
-  for(const t of myT){if(allC.filter(c=>c.tripId===t.id&&c.angler===currentUser).length===0&&t.participants?.includes(currentUser)){wasBode=true;break}}
+  for(const t of myT){
+    const tc=catchByTrip.get(t.id)||[];
+    if(tc.filter(c=>c.angler===currentUser).length===0&&t.participants?.includes(currentUser)){wasBode=true;break}
+  }
   const dawn=myC.some(c=>c.time&&+c.time.split(':')[0]<6);
-  const ctx={n,bw,trips:myT.length,wasChamp,wasBode,species:spSet.size,dawn};
+  const night=myC.some(c=>c.time&&+c.time.split(':')[0]>=22);
+  const bl=myC.reduce((m,c)=>Math.max(m,+c.length||0),0);
+  const orgTrips=myT.filter(t=>t.organizer===currentUser).length;
+  // Máximo de espécies diferentes em uma única pescaria
+  let maxSpeciesTrip=0;
+  for(const t of myT){
+    const tc=(catchByTrip.get(t.id)||[]).filter(c=>c.angler===currentUser);
+    const s=new Set(tc.map(c=>c.species).filter(Boolean)).size;
+    if(s>maxSpeciesTrip) maxSpeciesTrip=s;
+  }
+  const ctx={n,bw,bl,trips:myT.length,wasChamp,champCount,wasBode,species:spSet.size,dawn,night,orgTrips,maxSpeciesTrip};
 
   document.getElementById('profile-hd').innerHTML=`
     <div class="profile-av">🎣</div>
@@ -1861,6 +2176,32 @@ async function renderProfile(){
     });
   }
 
+  // Histórico por espécie
+  const spBreak={};
+  myC.forEach(c=>{
+    const sp=c.species||'Não identificado';
+    if(!spBreak[sp]) spBreak[sp]={n:0,tw:0,bl:0};
+    spBreak[sp].n++;
+    const w=+c.weight||0,l=+c.length||0;
+    spBreak[sp].tw+=w;
+    if(l>spBreak[sp].bl) spBreak[sp].bl=l;
+  });
+  const spList=Object.entries(spBreak).sort((a,b)=>b[1].n-a[1].n);
+  if(spList.length){
+    html+=`<div class="divider"></div><h3>🐟 Histórico por Espécie</h3>`;
+    spList.forEach(([sp,s])=>{
+      html+=`<div class="sp-row" style="background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-bottom:5px">
+        <div style="font-size:19px">${fishEmoji(sp)}</div>
+        <div style="flex:1;min-width:0">
+          <div class="sp-name">${esc(sp)}</div>
+          <div style="font-size:10.5px;color:var(--text-muted);margin-top:1px">
+            ${s.n} captura${s.n>1?'s':''}${s.tw>0?' · '+s.tw.toFixed(2)+'kg total':''}${s.bl>0?' · '+s.bl+'cm maior':''}
+          </div>
+        </div>
+        <div class="sp-cnt">${s.n}</div>
+      </div>`;
+    });
+  }
   html+=`<div class="divider"></div><h3>🏅 Conquistas (${BADGES.filter(b=>b.chk(ctx)).length}/${BADGES.length})</h3><div class="badge-grid">`;
   BADGES.forEach(b=>{
     const earned=b.chk(ctx);
@@ -1882,7 +2223,7 @@ async function renderProfile(){
 // ═══════════════════════════════════════════════════════
 async function exportBackup(){
   const trips=await dbAll('trips');const cc=await dbAll('catches');const cls=await dbAll('checklists');
-  const blob=new Blob([JSON.stringify({version:3,exportedAt:new Date().toISOString(),user:currentUser,trips,catches:cc,checklists:cls},null,2)],{type:'application/json'});
+  const blob=new Blob([JSON.stringify({version:4,exportedAt:new Date().toISOString(),user:currentUser,trips,catches:cc,checklists:cls},null,2)],{type:'application/json'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a');a.href=url;a.download=`fishlog-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(url);
   toast('Backup exportado! 💾','t-ok');
@@ -1899,6 +2240,11 @@ async function importBackup(e){
       for(const c of data.catches) await dbPut('catches',c);
       for(const cl of(data.checklists||[])) await dbPut('checklists',cl);
       if(data.user) setCurrentUser(data.user);
+      // Sobe para Firestore se autenticado
+      if(authUser){
+        toast('Importado! Enviando para a nuvem...','t-info');
+        await fsPushAll();
+      }
       toast(`Importado! ${data.trips.length} pescarias · ${data.catches.length} capturas`,'t-ok');
       showView('dashboard');
     }catch{toast('Arquivo inválido','t-err')}
@@ -1907,8 +2253,18 @@ async function importBackup(e){
 }
 
 function confirmClear(){
-  showModal('⚠️ Apagar Tudo','Remove PERMANENTEMENTE todos os dados.',async()=>{
-    await dbClear('trips');await dbClear('catches');await dbClear('checklists');
+  const msg=authUser?'Remove PERMANENTEMENTE todos os dados locais e da nuvem.':'Remove PERMANENTEMENTE todos os dados.';
+  showModal('⚠️ Apagar Tudo',msg,async()=>{
+    if(authUser){
+      // Deleta do Firestore antes de limpar o IndexedDB
+      const [trips,catches,cls]=await Promise.all([dbAll('trips'),dbAll('catches'),dbAll('checklists')]);
+      await dbClear('trips');await dbClear('catches');await dbClear('checklists');
+      trips.forEach(t=>fdb.collection('trips').doc(t.id).delete().catch(()=>{}));
+      catches.forEach(c=>fdb.collection('catches').doc(c.id).delete().catch(()=>{}));
+      cls.forEach(cl=>fdb.collection('checklists').doc(cl.tripId).delete().catch(()=>{}));
+    }else{
+      await dbClear('trips');await dbClear('catches');await dbClear('checklists');
+    }
     toast('Dados apagados','t-info');showView('dashboard');
   },'Sim, apagar tudo');
 }
@@ -1917,6 +2273,30 @@ function confirmClear(){
 // MODAL / TOAST / EFFECTS
 // ═══════════════════════════════════════════════════════
 let _mcb=null;
+function showNicknameModal(){
+  const ov=document.getElementById('nickname-overlay');
+  ov.style.display='flex';
+  // pequeno delay para a transição CSS funcionar
+  setTimeout(()=>ov.classList.add('on'),10);
+  document.getElementById('nickname-input').focus();
+}
+
+async function saveNickname(){
+  const val=document.getElementById('nickname-input').value.trim();
+  if(!val){toast('Digite um apelido para continuar','t-err');return}
+  try{
+    if(authUser) await authUser.updateProfile({displayName:val});
+  }catch(e){console.warn('updateProfile:',e.message)}
+  setCurrentUser(val);
+  const ov=document.getElementById('nickname-overlay');
+  ov.classList.remove('on');
+  setTimeout(()=>{ov.style.display='none';},260);
+  toast('Bem-vindo, '+val+'! 🎣','t-ok');
+}
+
+// Enter no campo de apelido confirma
+document.getElementById('nickname-input').addEventListener('keydown',e=>{if(e.key==='Enter') saveNickname();});
+
 function showModal(ttl,dsc,cb,okLbl='Confirmar'){
   document.getElementById('m-ttl').textContent=ttl;document.getElementById('m-dsc').textContent=dsc;
   document.getElementById('m-ok').textContent=okLbl;_mcb=cb;document.getElementById('overlay').classList.add('on');
@@ -1947,18 +2327,40 @@ function spawnConfetti(){
 // ═══════════════════════════════════════════════════════
 // BOOT
 // ═══════════════════════════════════════════════════════
-window.addEventListener('focus',()=>{if(fbUrl) doSync()});
+window.addEventListener('focus',()=>{
+  if(authUser&&Date.now()-lastSyncTime>60000) fsSync();
+});
 
-openDB().then(()=>{
-  if(currentUser){
-    S.history=['dashboard'];showView('dashboard',false);
-    if(fbUrl) doSync();
-    startAutoSync();
-  } else {
-    document.getElementById('onb-name-step').style.display='block';
-    document.getElementById('onb-action-step').style.display='none';
-    showView('setup',false);
+openDB().then(async ()=>{
+  // Renderiza do IndexedDB imediatamente se houver sessão salva (elimina espera do Firebase Auth)
+  const savedUser=localStorage.getItem('fl_user');
+  if(savedUser){
+    currentUser=savedUser;
+    document.getElementById('cur-user-lbl').textContent='Você: '+savedUser;
+    S.history=['dashboard'];
+    showView('dashboard',false);
   }
+  // Registra listener de auth APÓS DB estar pronta
+  fbAuth.onAuthStateChanged(user=>{
+    if(user){
+      authUser=user;
+      currentUser=user.displayName||user.email.split('@')[0];
+      setCurrentUser(currentUser);
+      if(S.view!=='trip-detail'){
+        S.history=['dashboard'];
+        showView('dashboard',false);
+      }
+      // Exibe modal de apelido se o usuário não tiver displayName definido
+      if(!user.displayName) showNicknameModal();
+      fsSync();
+      startAutoSync();
+    }else{
+      authUser=null;currentUser='';
+      document.getElementById('auth-login-form').style.display='block';
+      document.getElementById('auth-register-form').style.display='none';
+      showView('setup',false);
+    }
+  });
 }).catch(()=>toast('Erro ao inicializar banco de dados','t-err'));
 </script>
 </body>
